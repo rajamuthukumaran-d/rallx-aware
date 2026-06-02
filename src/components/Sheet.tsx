@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Animated, {
   useSharedValue, useAnimatedStyle,
-  withSpring, withTiming, runOnJS,
+  withTiming, runOnJS, Easing,
 } from 'react-native-reanimated';
 import { C } from '@/constants/theme';
 
@@ -33,7 +33,7 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   useEffect(() => {
     if (open) {
       // eslint-disable-next-line react-hooks/immutability
-      translateY.value = withSpring(0, { damping: 20, stiffness: 300 });
+      translateY.value = withTiming(0, { duration: 320, easing: Easing.out(Easing.cubic) });
       // eslint-disable-next-line react-hooks/immutability
       opacity.value = withTiming(1, { duration: 200 });
     } else {
