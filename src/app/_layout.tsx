@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { ThemeContext } from '@/hooks/use-theme';
 import { Theme, C, DEFAULT_ACCENT } from '@/constants/theme';
@@ -47,6 +48,24 @@ const navStyles = StyleSheet.create({
   label: { fontSize: 11 },
 });
 
+function AppShell() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={(props) => <NavBar {...props} />}
+      >
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="stats" />
+        <Tabs.Screen name="pomodoro" />
+        <Tabs.Screen name="calendar" />
+        <Tabs.Screen name="settings" />
+      </Tabs>
+    </View>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
   const [theme] = useState<Theme>({ accent: DEFAULT_ACCENT, cardStyle: 'filled', density: 'comfortable' });
@@ -55,20 +74,11 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeContext.Provider value={theme}>
-        <View style={{ flex: 1, backgroundColor: C.bg }}>
-          <Tabs
-            screenOptions={{ headerShown: false }}
-            tabBar={(props) => <NavBar {...props} />}
-          >
-            <Tabs.Screen name="index" />
-            <Tabs.Screen name="stats" />
-            <Tabs.Screen name="pomodoro" />
-            <Tabs.Screen name="calendar" />
-            <Tabs.Screen name="settings" />
-          </Tabs>
-        </View>
-      </ThemeContext.Provider>
+      <SafeAreaProvider>
+        <ThemeContext.Provider value={theme}>
+          <AppShell />
+        </ThemeContext.Provider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

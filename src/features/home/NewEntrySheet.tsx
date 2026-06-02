@@ -61,7 +61,7 @@ export function NewEntrySheet({ open, onClose, slot, cats, defaultCat }: Props) 
             <Text style={styles.hint}>{multi ? 'Drag dividers to split' : 'Tap more than one to split'}</Text>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}
-            contentContainerStyle={{ gap: 9, paddingHorizontal: 0 }}>
+            contentContainerStyle={{ gap: 9, paddingHorizontal: 20 }}>
             {cats.map((c) => (
               <CategoryChip key={c.id} catObj={c}
                 selected={acts.some((a) => a.cat === c.id)}
