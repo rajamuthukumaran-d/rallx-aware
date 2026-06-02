@@ -43,7 +43,7 @@ const navStyles = StyleSheet.create({
     paddingTop: 10, paddingBottom: 14, paddingHorizontal: 6,
     backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.outlineDim },
   tab: { flex: 1, alignItems: 'center', gap: 5 },
-  pill: { width: 58, height: 32, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: 58, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11 },
 });
 
