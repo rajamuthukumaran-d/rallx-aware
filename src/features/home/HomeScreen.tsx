@@ -38,11 +38,11 @@ export function HomeScreen() {
         {TODAY_ENTRIES.map((e, i) => <EntryCard key={i} e={e} />)}
 
         <Pressable onPress={() => setEntrySheet('3:00–4:00 PM')}
-          style={[cardStyle(theme), styles.emptySlot, { borderColor: C.outline }]}>
+          style={[cardStyle(theme), styles.emptySlot]}>
           <View style={[styles.plusCircle, { backgroundColor: C.surfaceHi }]}>
-            <Icon name="plus" size={18} color={theme.accent} />
+            <Icon name="plus" size={20} color={theme.accent} />
           </View>
-          <View>
+          <View style={{ gap: 3 }}>
             <Text style={styles.emptyTime}>3:00–4:00 PM</Text>
             <Text style={styles.emptyHint}>Nothing logged yet — tap to add</Text>
           </View>
@@ -73,10 +73,10 @@ const styles = StyleSheet.create({
   pill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   pillTxt: { fontSize: 12.5, fontWeight: '700' },
   scroll: { flex: 1 },
-  emptySlot: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderStyle: 'dashed', backgroundColor: 'transparent' },
-  plusCircle: { width: 30, height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  emptyTime: { fontSize: 13, fontWeight: '600', color: C.onVar },
-  emptyHint: { fontSize: 12.5, color: C.onFaint },
-  fab: { position: 'absolute', right: 18, bottom: 8, width: 60, height: 60,
+  emptySlot: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.outline, backgroundColor: 'transparent' },
+  plusCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  emptyTime: { fontSize: 14, fontWeight: '700', color: C.onSurface },
+  emptyHint: { fontSize: 13, color: C.onFaint },
+  fab: { position: 'absolute', right: 18, bottom: 18, width: 60, height: 60,
     borderRadius: 20, alignItems: 'center', justifyContent: 'center', elevation: 8 },
 });
