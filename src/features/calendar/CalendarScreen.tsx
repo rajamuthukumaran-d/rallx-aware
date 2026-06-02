@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { DayDetailSheet } from './DayDetailSheet';
@@ -12,6 +12,8 @@ const DAYS_IN_MONTH = 30;
 
 export function CalendarScreen() {
   const theme = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
+  const CELL_SIZE = Math.floor((screenWidth - 32 - 6 * 7) / 7);
   const [daySheet, setDaySheet] = useState<{ day: number; avg: number } | null>(null);
 
   function getDayStyle(d: number) {
@@ -43,7 +45,7 @@ export function CalendarScreen() {
 
         <View style={styles.weekHeader}>
           {WEEKDAYS.map((w, i) => (
-            <Text key={i} style={styles.weekDay}>{w}</Text>
+            <Text key={i} style={[styles.weekDay, { width: CELL_SIZE }]}>{w}</Text>
           ))}
         </View>
 
@@ -55,6 +57,8 @@ export function CalendarScreen() {
             return (
               <Pressable key={d} onPress={() => hasData && setDaySheet({ day: d, avg: DAY_DATA[d]! })}
                 style={[styles.dayCell, {
+                  width: CELL_SIZE,
+                  height: CELL_SIZE,
                   backgroundColor: isToday ? theme.accent : s.bg,
                   opacity: s.future ? 0.4 : 1,
                   ...(isToday ? { elevation: 4 } : {}),
@@ -120,10 +124,9 @@ const styles = StyleSheet.create({
   statVal: { fontSize: 19, fontWeight: '800', color: C.onSurface },
   statLabel: { fontSize: 11.5, color: C.onVar, fontWeight: '600' },
   weekHeader: { flexDirection: 'row', gap: 7, marginBottom: 8 },
-  weekDay: { flex: 1, textAlign: 'center', fontSize: 11.5, fontWeight: '700', color: C.onFaint },
+  weekDay: { textAlign: 'center', fontSize: 11.5, fontWeight: '700', color: C.onFaint },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 20 },
-  dayCell: { width: '13%', aspectRatio: 1, borderRadius: 13, alignItems: 'center',
-    justifyContent: 'center', gap: 3 },
+  dayCell: { borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 3 },
   dayNum: { fontSize: 14 },
   dot: { width: 5, height: 5, borderRadius: 999 },
   legend: { flexDirection: 'row', gap: 16, justifyContent: 'center', flexWrap: 'wrap' },

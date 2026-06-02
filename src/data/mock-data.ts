@@ -75,7 +75,7 @@ export const DAY_DATA: Record<number, number> = {
   25: 2.2, 26: 3.9, 29: 4.3, 30: 3.6,
 };
 
-export const CALENDAR_TODAY = 2;
+export const CALENDAR_TODAY = 23;
 
 export const DAY_ENTRIES: DayEntry[] = [
   { slot: '9:00–10:30 AM', prod: 5, note: 'Feature work — checkout flow.',
