@@ -25,7 +25,6 @@
     },
     "plugins": [
       "expo-router",
-      "@op-engineering/op-sqlite",
       [
         "expo-splash-screen",
         {
