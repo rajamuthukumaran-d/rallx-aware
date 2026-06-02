@@ -1,5 +1,74 @@
-import { Stack } from "expo-router";
+import '../../global.css';
+import React, { useState } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Tabs } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
+import { ThemeContext } from '@/hooks/use-theme';
+import { Theme, C, DEFAULT_ACCENT } from '@/constants/theme';
+import { Icon, IconName } from '@/components/Icon';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+
+const TABS: { name: string; icon: IconName; label: string }[] = [
+  { name: 'index',    icon: 'home',     label: 'Home' },
+  { name: 'stats',    icon: 'stats',    label: 'Stats' },
+  { name: 'pomodoro', icon: 'timer',    label: 'Pomodoro' },
+  { name: 'calendar', icon: 'cal',      label: 'Calendar' },
+  { name: 'settings', icon: 'settings', label: 'Settings' },
+];
+
+function NavBar({ state, navigation }: BottomTabBarProps) {
+  return (
+    <View style={navStyles.bar}>
+      {TABS.map((tab, i) => {
+        const on = state.index === i;
+        return (
+          <Pressable key={tab.name} style={navStyles.tab}
+            onPress={() => navigation.navigate(tab.name)}>
+            <View style={[navStyles.pill, on && { backgroundColor: DEFAULT_ACCENT + '33' }]}>
+              <Icon name={tab.icon} size={23} color={on ? '#fff' : C.onVar} strokeWidth={on ? 2.3 : 2} />
+            </View>
+            <Text style={[navStyles.label, { color: on ? C.onSurface : C.onVar, fontWeight: on ? '700' : '500' }]}>
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const navStyles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-around',
+    paddingTop: 10, paddingBottom: 14, paddingHorizontal: 6,
+    backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.outlineDim },
+  tab: { flex: 1, alignItems: 'center', gap: 5 },
+  pill: { width: 58, height: 32, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 11 },
+});
 
 export default function RootLayout() {
-  return <Stack />;
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
+  const [theme] = useState<Theme>({ accent: DEFAULT_ACCENT, cardStyle: 'filled', density: 'comfortable' });
+
+  if (!fontsLoaded) return null;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeContext.Provider value={theme}>
+        <View style={{ flex: 1, backgroundColor: C.bg }}>
+          <Tabs
+            screenOptions={{ headerShown: false }}
+            tabBar={(props) => <NavBar {...props} />}
+          >
+            <Tabs.Screen name="index" />
+            <Tabs.Screen name="stats" />
+            <Tabs.Screen name="pomodoro" />
+            <Tabs.Screen name="calendar" />
+            <Tabs.Screen name="settings" />
+          </Tabs>
+        </View>
+      </ThemeContext.Provider>
+    </GestureHandlerRootView>
+  );
 }

@@ -1,0 +1,105 @@
+import React, { useState } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Header } from '@/components/Header';
+import { Toggle } from '@/components/Toggle';
+import { Icon } from '@/components/Icon';
+import { CategoryManageSheet } from './CategoryManageSheet';
+import { ReminderSheet, ReminderValue } from './ReminderSheet';
+import { CATEGORIES, Category, getCatMap } from '@/data/mock-data';
+import { C, cardStyle, BottomTabInset } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+export function SettingsScreen() {
+  const theme = useTheme();
+  const [cats, setCats] = useState<Category[]>(CATEGORIES);
+  const [defaultCat, setDefaultCat] = useState('deep');
+  const [reminderOn, setReminderOn] = useState(true);
+  const [reminder, setReminder] = useState<ReminderValue>({ h: 8, m: 0, ampm: 'PM', repeat: 'Every day' });
+  const [catSheet, setCatSheet] = useState(false);
+  const [reminderSheet, setReminderSheet] = useState(false);
+
+  const catMap = getCatMap(cats);
+  const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
+  const defLabel = catMap[defaultCat]?.label ?? '—';
+
+  return (
+    <View style={styles.container}>
+      <Header title="Settings" />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BottomTabInset + 40 }}>
+        <View style={[cardStyle(theme), styles.profile]}>
+          <View style={[styles.avatar, { backgroundColor: theme.accent + '33' }]}>
+            <Text style={styles.avatarTxt}>JM</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name}>Jordan Maker</Text>
+            <Text style={styles.email}>jordan@rallx.app · 142-day journal</Text>
+          </View>
+        </View>
+
+        <SectionLabel accent={theme.accent}>Notifications</SectionLabel>
+        <View style={[cardStyle(theme), styles.row]}>
+          <RowText label="Daily reminder" sub={reminderOn ? 'On' : 'Off'} />
+          <Toggle on={reminderOn} accent={theme.accent} onPress={() => setReminderOn(!reminderOn)} />
+        </View>
+        <Pressable onPress={() => reminderOn && setReminderSheet(true)}
+          style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Reminder time" sub={`${fmtTime} · ${reminder.repeat}`} dim={!reminderOn} />
+          <Icon name="chevR" size={20} color={C.onFaint} />
+        </Pressable>
+
+        <SectionLabel accent={theme.accent}>Journaling</SectionLabel>
+        <Pressable onPress={() => setCatSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Manage categories" sub={`${cats.length} categories · default ${defLabel}`} />
+          <Icon name="chevR" size={20} color={C.onFaint} />
+        </Pressable>
+
+        <SectionLabel accent={theme.accent}>Appearance</SectionLabel>
+        <View style={[cardStyle(theme), styles.row]}>
+          <RowText label="Theme" sub="Dark" />
+          <Icon name="chevR" size={20} color={C.onFaint} />
+        </View>
+        <View style={[cardStyle(theme), styles.row]}>
+          <RowText label="Week starts on" sub="Monday" />
+          <Icon name="chevR" size={20} color={C.onFaint} />
+        </View>
+
+        <SectionLabel accent={theme.accent}>Data</SectionLabel>
+        <View style={[cardStyle(theme), styles.row]}>
+          <RowText label="Backup & sync" sub="Connected" />
+          <Icon name="chevR" size={20} color={C.onFaint} />
+        </View>
+      </ScrollView>
+
+      <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)}
+        cats={cats} setCats={setCats} defaultCat={defaultCat} setDefaultCat={setDefaultCat} />
+      <ReminderSheet open={reminderSheet} onClose={() => setReminderSheet(false)}
+        value={reminder} onApply={setReminder} />
+    </View>
+  );
+}
+
+function SectionLabel({ children, accent }: { children: string; accent: string }) {
+  return <Text style={[styles.sectionLabel, { color: accent }]}>{children}</Text>;
+}
+function RowText({ label, sub, dim }: { label: string; sub?: string; dim?: boolean }) {
+  return (
+    <View style={[{ flex: 1 }, dim && { opacity: 0.45 }]}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      {sub && <Text style={styles.rowSub}>{sub}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.bg },
+  profile: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 },
+  avatar: { width: 50, height: 50, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  avatarTxt: { fontSize: 20, fontWeight: '800', color: '#fff' },
+  name: { fontSize: 16, fontWeight: '700', color: C.onSurface },
+  email: { fontSize: 12.5, color: C.onVar },
+  sectionLabel: { fontSize: 11.5, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 18, marginBottom: 8, marginHorizontal: 6 },
+  row: { padding: 13, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', marginBottom: 9 },
+  rowBtn: { width: '100%' },
+  rowLabel: { fontSize: 14.5, fontWeight: '600', color: C.onSurface },
+  rowSub: { fontSize: 12.5, color: C.onVar, marginTop: 1 },
+});

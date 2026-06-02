@@ -1,0 +1,80 @@
+import React, { useEffect, useState } from 'react';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import Animated, {
+  useSharedValue, useAnimatedStyle,
+  withSpring, withTiming, runOnJS,
+} from 'react-native-reanimated';
+import { C } from '@/constants/theme';
+
+interface SheetProps {
+  open: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+  maxH?: number;
+}
+
+export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
+  const [mounted, setMounted] = useState(open);
+  const translateY = useSharedValue(900);
+  const opacity = useSharedValue(0);
+
+  // React "derived state from props" pattern — safe to call during render
+  if (open && !mounted) {
+    setMounted(true);
+  }
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
+  useEffect(() => {
+    if (open) {
+      // eslint-disable-next-line react-hooks/immutability
+      translateY.value = withSpring(0, { damping: 20, stiffness: 300 });
+      // eslint-disable-next-line react-hooks/immutability
+      opacity.value = withTiming(1, { duration: 200 });
+    } else {
+      translateY.value = withTiming(900, { duration: 280 });
+      opacity.value = withTiming(0, { duration: 250 }, (done) => {
+        if (done) runOnJS(setMounted)(false);
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  if (!mounted) return null;
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Animated.View style={[StyleSheet.absoluteFill, backdropStyle, styles.backdrop]} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Animated.View style={[styles.sheet, sheetStyle, { maxHeight: maxH }]}>
+        <Pressable>
+          <View style={styles.handle} />
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheet: {
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    backgroundColor: C.surface,
+    borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    paddingTop: 10,
+    shadowColor: '#000', shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.5, shadowRadius: 40, elevation: 24,
+  },
+  handle: {
+    width: 36, height: 4, borderRadius: 999,
+    backgroundColor: C.outline, alignSelf: 'center', marginBottom: 6,
+  },
+});

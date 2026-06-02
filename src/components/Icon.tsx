@@ -1,0 +1,59 @@
+import React from 'react';
+import Svg, { Path, Circle } from 'react-native-svg';
+
+export type IconName =
+  | 'home' | 'stats' | 'timer' | 'cal' | 'settings'
+  | 'plus' | 'chevL' | 'chevR' | 'chevU' | 'chevD'
+  | 'edit' | 'pause' | 'play' | 'restart' | 'stop'
+  | 'close' | 'check' | 'up' | 'flame';
+
+const PATHS: Record<IconName, string> = {
+  home:     'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10',
+  stats:    'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  timer:    'M12 13v-4M9 2h6M19 6l-1.5 1.5',
+  cal:      'M3 9h18M7 3v3M17 3v3M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
+  settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  plus:     'M12 5v14M5 12h14',
+  chevL:    'M15 6l-6 6 6 6',
+  chevR:    'M9 6l6 6-6 6',
+  chevU:    'M6 15l6-6 6 6',
+  chevD:    'M6 9l6 6 6-6',
+  edit:     'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z',
+  pause:    'M8 5v14M16 5v14',
+  play:     'M7 4l13 8-13 8V4Z',
+  restart:  'M3 12a9 9 0 1 0 3-6.7M3 4v4h4',
+  stop:     'M6 6h12v12H6z',
+  close:    'M6 6l12 12M18 6 6 18',
+  check:    'M5 12l5 5 9-11',
+  up:       'M12 19V5M5 12l7-7 7 7',
+  flame:    'M12 3c1 3-2 4-2 7a2 2 0 0 0 4 0c2 2 3 4 3 6a5 5 0 0 1-10 0c0-4 5-5 5-13Z',
+};
+
+interface IconProps {
+  name: IconName;
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}
+
+export function Icon({ name, size = 24, color = '#e5e6ec', strokeWidth = 2 }: IconProps) {
+  const path = PATHS[name];
+  const filled = name === 'play' || name === 'stop';
+  const hasRing = name === 'timer';
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {hasRing && (
+        <Circle cx={12} cy={14} r={8} fill="none" stroke={color}
+          strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      )}
+      <Path
+        d={path}
+        fill={filled ? color : 'none'}
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
