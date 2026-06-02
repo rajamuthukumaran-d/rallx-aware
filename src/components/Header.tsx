@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import { C } from '@/constants/theme';
 
 interface HeaderProps {
@@ -23,7 +23,7 @@ export function Header({ title, subtitle, action }: HeaderProps) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 18, paddingTop: 10, paddingBottom: 8,
+    paddingHorizontal: 18, paddingTop: Platform.OS === 'ios' ? 0 : 10, paddingBottom: 8,
   },
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, color: C.onSurface },
   subtitle: { fontSize: 12.5, color: C.onVar, fontWeight: '500', marginTop: 1 },
