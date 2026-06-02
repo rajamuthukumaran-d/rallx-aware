@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
   plusCircle: { width: 30, height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   emptyTime: { fontSize: 13, fontWeight: '600', color: C.onVar },
   emptyHint: { fontSize: 12.5, color: C.onFaint },
-  fab: { position: 'absolute', right: 18, bottom: BottomTabInset + 22, width: 60, height: 60,
+  fab: { position: 'absolute', right: 18, bottom: 8, width: 60, height: 60,
     borderRadius: 20, alignItems: 'center', justifyContent: 'center', elevation: 8 },
 });
