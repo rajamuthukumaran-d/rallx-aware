@@ -2,19 +2,20 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import { Activity, getCatMap, CATEGORIES } from '@/data/mock-data';
+import { Activity } from '@/data/mock-data';
+import type { Category } from '@/db/schema';
 import { C } from '@/constants/theme';
 
-const CAT = getCatMap(CATEGORIES);
+type CatMap = Record<string, Category>;
 const MIN = 0.06;
 
 interface RatioEditorProps {
   acts: Activity[];
-  cats?: ReturnType<typeof getCatMap>;
+  cats?: CatMap;
   onChange: (acts: Activity[]) => void;
 }
 
-export function RatioEditor({ acts, cats = CAT, onChange }: RatioEditorProps) {
+export function RatioEditor({ acts, cats = {}, onChange }: RatioEditorProps) {
   const [width, setWidth] = useState(300);
   const containerRef = useRef<View>(null);
   const containerPageX = useRef(0);
@@ -54,10 +55,10 @@ export function RatioEditor({ acts, cats = CAT, onChange }: RatioEditorProps) {
     .onFinalize(() => { activeIndex.current = -1; });
 
   const dividerPositions: number[] = [];
-  let cum = 0;
+  let cumRatio = 0;
   for (let i = 0; i < acts.length - 1; i++) {
-    cum += acts[i].ratio;
-    dividerPositions.push(cum);
+    cumRatio += acts[i].ratio;
+    dividerPositions.push(cumRatio);
   }
 
   return (
@@ -87,7 +88,7 @@ export function RatioEditor({ acts, cats = CAT, onChange }: RatioEditorProps) {
                 }]}>
                   {a.ratio >= 0.13 && (
                     <Text style={styles.segLabel}>
-                      {c ? c.emoji : ''} {Math.round(a.ratio * 100)}%
+                      {c ? c.icon : ''} {Math.round(a.ratio * 100)}%
                     </Text>
                   )}
                 </View>

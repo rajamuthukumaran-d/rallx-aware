@@ -1,17 +1,17 @@
 import React from 'react';
 import Svg, { Circle } from 'react-native-svg';
-import { getCatMap, CATEGORIES } from '@/data/mock-data';
+import type { Category } from '@/db/schema';
 
-const CAT = getCatMap(CATEGORIES);
+type CatMap = Record<string, Category>;
 
 interface DonutProps {
   data: { cat: string; hours: number }[];
-  cats?: ReturnType<typeof getCatMap>;
+  cats?: CatMap;
   size?: number;
   thickness?: number;
 }
 
-export function Donut({ data, cats = CAT, size = 168, thickness = 30 }: DonutProps) {
+export function Donut({ data, cats = {}, size = 168, thickness = 30 }: DonutProps) {
   const total = data.reduce((s, d) => s + d.hours, 0);
   const r = (size - thickness) / 2;
   const circ = 2 * Math.PI * r;

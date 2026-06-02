@@ -3,14 +3,15 @@ import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Donut } from '@/components/Donut';
 import { Icon } from '@/components/Icon';
-import { WEEK_STATS, CATEGORIES, getCatMap } from '@/data/mock-data';
+import { WEEK_STATS, getCatMap } from '@/data/mock-data';
+import { useCategories } from '@/db/CategoryContext';
 import { C, cardStyle, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-const CAT = getCatMap(CATEGORIES);
-
 export function StatsScreen() {
   const theme = useTheme();
+  const { cats } = useCategories();
+  const CAT = getCatMap(cats);
   const [range, setRange] = useState<'today' | 'week' | 'month'>('week');
   const sorted = [...WEEK_STATS].sort((a, b) => b.hours - a.hours);
   const total = sorted.reduce((s, d) => s + d.hours, 0);
@@ -44,7 +45,7 @@ export function StatsScreen() {
             {sorted.map((d) => (
               <View key={d.cat} style={styles.legendRow}>
                 <View style={[styles.dot, { backgroundColor: CAT[d.cat]?.color }]} />
-                <Text style={styles.legendLabel} numberOfLines={1}>{CAT[d.cat]?.emoji} {CAT[d.cat]?.label}</Text>
+                <Text style={styles.legendLabel} numberOfLines={1}>{CAT[d.cat]?.icon} {CAT[d.cat]?.name}</Text>
                 <Text style={styles.legendPct}>{Math.round(d.hours / total * 100)}%</Text>
               </View>
             ))}
@@ -81,7 +82,7 @@ export function StatsScreen() {
             <View key={d.cat} style={[styles.tableRow, { backgroundColor: i % 2 ? 'transparent' : 'rgba(255,255,255,0.025)' }]}>
               <View style={styles.catCell}>
                 <View style={[styles.catDot, { backgroundColor: CAT[d.cat]?.color }]} />
-                <Text style={styles.catName} numberOfLines={1}>{CAT[d.cat]?.label}</Text>
+                <Text style={styles.catName} numberOfLines={1}>{CAT[d.cat]?.name}</Text>
               </View>
               <Text style={styles.tableNum}>{d.hours.toFixed(1)}</Text>
               <Text style={styles.tableNum}>{Math.round(d.hours / total * 100)}</Text>

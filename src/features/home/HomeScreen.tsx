@@ -4,7 +4,7 @@ import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { EntryCard } from './EntryCard';
 import { NewEntrySheet } from './NewEntrySheet';
-import { TODAY_ENTRIES, CATEGORIES } from '@/data/mock-data';
+import { TODAY_ENTRIES } from '@/data/mock-data';
 import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -58,8 +58,6 @@ export function HomeScreen() {
         open={!!entrySheet}
         onClose={() => setEntrySheet(null)}
         slot={entrySheet ?? ''}
-        cats={CATEGORIES}
-        defaultCat="deep"
       />
     </View>
   );

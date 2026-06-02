@@ -5,6 +5,8 @@
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo/ui": "~56.0.15",
+    "@op-engineering/op-sqlite": "^16.2.0",
+    "drizzle-orm": "^0.45.2",
     "expo": "~56.0.8",
     "expo-constants": "~56.0.16",
     "expo-device": "~56.0.4",
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "drizzle-kit": "^0.31.10",
     "eslint": "^9.39.4",
     "eslint-config-expo": "~56.0.4",
     "typescript": "~6.0.3"

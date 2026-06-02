@@ -2,39 +2,48 @@ import React from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
-import { Category, CAT_PALETTE } from '@/data/mock-data';
+import { CAT_PALETTE } from '@/data/mock-data';
 import { C, cardStyle } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useCategories } from '@/db/CategoryContext';
 
 interface Props {
-  open: boolean; onClose: () => void;
-  cats: Category[]; setCats: (c: Category[]) => void;
-  defaultCat: string; setDefaultCat: (id: string) => void;
+  open: boolean;
+  onClose: () => void;
+  defaultCat: number | null;
+  setDefaultCat: (id: number) => void;
 }
 
-export function CategoryManageSheet({ open, onClose, cats, setCats, defaultCat, setDefaultCat }: Props) {
+export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }: Props) {
   const theme = useTheme();
+  const { cats, addCat, updateCat, removeCat } = useCategories();
 
-  const rename = (id: string, label: string) =>
-    setCats(cats.map((c) => c.id === id ? { ...c, label } : c));
+  const rename = (id: number, name: string) => updateCat(id, { name });
 
-  const cycleColor = (id: string) => {
-    const cur = cats.find((c) => c.id === id)!;
+  const cycleColor = (id: number) => {
+    const cur = cats.find((c) => c.id === id);
+    if (!cur) return;
     const idx = CAT_PALETTE.indexOf(cur.color);
     const next = CAT_PALETTE[(idx + 1) % CAT_PALETTE.length];
-    setCats(cats.map((c) => c.id === id ? { ...c, color: next } : c));
+    updateCat(id, { color: next });
   };
 
-  const remove = (id: string) => {
+  const remove = (id: number) => {
     if (cats.length <= 1) return;
-    const rest = cats.filter((c) => c.id !== id);
-    setCats(rest);
-    if (defaultCat === id) setDefaultCat(rest[0].id);
+    removeCat(id);
+    if (defaultCat === id) {
+      const next = cats.find((c) => c.id !== id);
+      if (next) setDefaultCat(next.id);
+    }
   };
 
   const add = () => {
-    const id = 'cat' + Date.now();
-    setCats([...cats, { id, emoji: '✨', label: 'New Activity', color: CAT_PALETTE[cats.length % CAT_PALETTE.length] }]);
+    addCat({
+      icon: '✨',
+      name: 'New Activity',
+      color: CAT_PALETTE[cats.length % CAT_PALETTE.length],
+      defaultProd: 3,
+    });
   };
 
   return (
@@ -56,8 +65,8 @@ export function CategoryManageSheet({ open, onClose, cats, setCats, defaultCat, 
               <View key={c.id} style={[cardStyle(theme), styles.catRow]}>
                 <Pressable onPress={() => cycleColor(c.id)}
                   style={[styles.colorDot, { backgroundColor: c.color }]} />
-                <Text style={{ fontSize: 18 }}>{c.emoji}</Text>
-                <TextInput value={c.label} onChangeText={(v) => rename(c.id, v)}
+                <Text style={{ fontSize: 18 }}>{c.icon}</Text>
+                <TextInput value={c.name} onChangeText={(v) => rename(c.id, v)}
                   style={styles.nameInput} />
                 <Pressable onPress={() => setDefaultCat(c.id)}
                   style={[styles.iconBtn, { backgroundColor: isDefault ? theme.accent + '26' : 'transparent' }]}>

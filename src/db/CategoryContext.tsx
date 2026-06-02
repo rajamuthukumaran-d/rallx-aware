@@ -1,0 +1,60 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { seedDefaults } from './seeds';
+import * as repo from './categoryRepository';
+import type { Category } from './schema';
+
+interface CategoryContextValue {
+  cats: Category[];
+  addCat: (data: { name: string; icon: string; color: string; defaultProd?: number }) => Promise<void>;
+  updateCat: (id: number, data: Partial<{ name: string; icon: string; color: string; defaultProd: number; sortOrder: number }>) => Promise<void>;
+  removeCat: (id: number) => Promise<void>;
+  reorder: (orderedIds: number[]) => Promise<void>;
+}
+
+const CategoryContext = createContext<CategoryContextValue | null>(null);
+
+export function CategoryProvider({ children }: { children: React.ReactNode }) {
+  const [cats, setCats] = useState<Category[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      await seedDefaults();
+      setCats(await repo.getAll());
+    })();
+  }, []);
+
+  const addCat: CategoryContextValue['addCat'] = async (data) => {
+    const newCat = await repo.insert({ ...data, sortOrder: cats.length });
+    if (newCat) setCats((prev) => [...prev, newCat]);
+  };
+
+  const updateCat: CategoryContextValue['updateCat'] = async (id, data) => {
+    await repo.update(id, data);
+    setCats((prev) => prev.map((c) => (c.id === id ? { ...c, ...data } : c)));
+  };
+
+  const removeCat: CategoryContextValue['removeCat'] = async (id) => {
+    await repo.remove(id);
+    setCats((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const reorder: CategoryContextValue['reorder'] = async (orderedIds) => {
+    await repo.reorder(orderedIds);
+    setCats((prev) => {
+      const map = Object.fromEntries(prev.map((c) => [c.id, c]));
+      return orderedIds.map((id, i) => ({ ...map[id], sortOrder: i }));
+    });
+  };
+
+  return (
+    <CategoryContext.Provider value={{ cats, addCat, updateCat, removeCat, reorder }}>
+      {children}
+    </CategoryContext.Provider>
+  );
+}
+
+export function useCategories(): CategoryContextValue {
+  const ctx = useContext(CategoryContext);
+  if (!ctx) throw new Error('useCategories must be used within CategoryProvider');
+  return ctx;
+}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
-import { Category } from '@/data/mock-data';
+import type { Category } from '@/db/schema';
 
 interface CategoryChipProps {
   catObj: Category;
@@ -21,12 +21,12 @@ export function CategoryChip({ catObj: c, size = 'md', selected, onPress }: Cate
         backgroundColor: selected ? c.color : c.color + '22',
         borderColor: selected ? c.color : c.color + '33',
       }]}>
-      <Text style={{ fontSize: small ? 13 : 14 }}>{c.emoji}</Text>
+      <Text style={{ fontSize: small ? 13 : 14 }}>{c.icon}</Text>
       <Text style={[styles.label, {
         fontSize: small ? 12.5 : 13.5,
         color: selected ? '#0b0c0f' : c.color,
       }]}>
-        {c.label}
+        {c.name}
       </Text>
     </Wrapper>
   );

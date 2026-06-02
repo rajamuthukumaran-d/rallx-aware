@@ -5,22 +5,21 @@ import { Toggle } from '@/components/Toggle';
 import { Icon } from '@/components/Icon';
 import { CategoryManageSheet } from './CategoryManageSheet';
 import { ReminderSheet, ReminderValue } from './ReminderSheet';
-import { CATEGORIES, Category, getCatMap } from '@/data/mock-data';
+import { useCategories } from '@/db/CategoryContext';
 import { C, cardStyle, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function SettingsScreen() {
   const theme = useTheme();
-  const [cats, setCats] = useState<Category[]>(CATEGORIES);
-  const [defaultCat, setDefaultCat] = useState('deep');
+  const { cats } = useCategories();
+  const [defaultCat, setDefaultCat] = useState<number | null>(null);
   const [reminderOn, setReminderOn] = useState(true);
   const [reminder, setReminder] = useState<ReminderValue>({ h: 8, m: 0, ampm: 'PM', repeat: 'Every day' });
   const [catSheet, setCatSheet] = useState(false);
   const [reminderSheet, setReminderSheet] = useState(false);
 
-  const catMap = getCatMap(cats);
   const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
-  const defLabel = catMap[defaultCat]?.label ?? '—';
+  const defLabel = cats.find((c) => c.id === defaultCat)?.name ?? cats[0]?.name ?? '—';
 
   return (
     <View style={styles.container}>
@@ -71,7 +70,7 @@ export function SettingsScreen() {
       </ScrollView>
 
       <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)}
-        cats={cats} setCats={setCats} defaultCat={defaultCat} setDefaultCat={setDefaultCat} />
+        defaultCat={defaultCat} setDefaultCat={setDefaultCat} />
       <ReminderSheet open={reminderSheet} onClose={() => setReminderSheet(false)}
         value={reminder} onApply={setReminder} />
     </View>
