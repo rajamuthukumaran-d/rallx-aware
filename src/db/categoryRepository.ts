@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, ne } from 'drizzle-orm';
 import { db } from './client';
 import { categories } from './schema';
 
@@ -33,6 +33,11 @@ export async function update(
 
 export async function remove(id: number) {
   await db.delete(categories).where(eq(categories.id, id));
+}
+
+export async function setDefault(id: number) {
+  await db.update(categories).set({ isDefault: 0 }).where(ne(categories.id, id));
+  await db.update(categories).set({ isDefault: 1 }).where(eq(categories.id, id));
 }
 
 export async function reorder(orderedIds: number[]) {

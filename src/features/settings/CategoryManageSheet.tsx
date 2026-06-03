@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
@@ -19,14 +19,13 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
   const { cats, addCat, updateCat, removeCat } = useCategories();
 
   const nameRefs = useRef<Record<number, TextInput | null>>({});
-  const [focusNewCat, setFocusNewCat] = useState(false);
+  const shouldFocusNew = useRef(false);
 
   useEffect(() => {
-    if (!focusNewCat || cats.length === 0) return;
-    const last = cats[cats.length - 1];
-    nameRefs.current[last.id]?.focus();
-    setFocusNewCat(false);
-  }, [cats, focusNewCat]);
+    if (!shouldFocusNew.current || cats.length === 0) return;
+    shouldFocusNew.current = false;
+    nameRefs.current[cats[cats.length - 1].id]?.focus();
+  }, [cats]);
 
   const rename = (id: number, name: string) => updateCat(id, { name });
 
@@ -54,7 +53,7 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
       color: CAT_PALETTE[cats.length % CAT_PALETTE.length],
       defaultProd: 3,
     });
-    setFocusNewCat(true);
+    shouldFocusNew.current = true;
   };
 
   return (

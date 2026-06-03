@@ -11,15 +11,14 @@ import { useTheme } from '@/hooks/use-theme';
 
 export function SettingsScreen() {
   const theme = useTheme();
-  const { cats } = useCategories();
-  const [defaultCat, setDefaultCat] = useState<number | null>(null);
+  const { cats, defaultCatId, setDefault } = useCategories();
   const [reminderOn, setReminderOn] = useState(true);
   const [reminder, setReminder] = useState<ReminderValue>({ h: 8, m: 0, ampm: 'PM', repeat: 'Every day' });
   const [catSheet, setCatSheet] = useState(false);
   const [reminderSheet, setReminderSheet] = useState(false);
 
   const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
-  const defLabel = cats.find((c) => c.id === defaultCat)?.name ?? cats[0]?.name ?? '—';
+  const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? cats[0]?.name ?? '—';
 
   return (
     <View style={styles.container}>
@@ -70,7 +69,7 @@ export function SettingsScreen() {
       </ScrollView>
 
       <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)}
-        defaultCat={defaultCat} setDefaultCat={setDefaultCat} />
+        defaultCat={defaultCatId} setDefaultCat={(id) => { setDefault(id); }} />
       <ReminderSheet open={reminderSheet} onClose={() => setReminderSheet(false)}
         value={reminder} onApply={setReminder} />
     </View>
