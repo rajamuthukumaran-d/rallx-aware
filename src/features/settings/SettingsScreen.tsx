@@ -18,7 +18,7 @@ export function SettingsScreen() {
   const [reminderSheet, setReminderSheet] = useState(false);
 
   const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
-  const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? cats[0]?.name ?? '—';
+  const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? 'None';
 
   return (
     <View style={styles.container}>

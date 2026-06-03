@@ -10,6 +10,7 @@ interface CategoryContextValue {
   updateCat: (id: number, data: Partial<{ name: string; icon: string; color: string; defaultProd: number; sortOrder: number }>) => Promise<void>;
   removeCat: (id: number) => Promise<void>;
   setDefault: (id: number) => Promise<void>;
+  clearDefault: () => Promise<void>;
   reorder: (orderedIds: number[]) => Promise<void>;
 }
 
@@ -45,6 +46,11 @@ export function CategoryProvider({ children }: { children: React.ReactNode }) {
     setCats((prev) => prev.map((c) => ({ ...c, isDefault: c.id === id ? 1 : 0 })));
   };
 
+  const clearDefault: CategoryContextValue['clearDefault'] = async () => {
+    await repo.clearDefault();
+    setCats((prev) => prev.map((c) => ({ ...c, isDefault: 0 })));
+  };
+
   const reorder: CategoryContextValue['reorder'] = async (orderedIds) => {
     await repo.reorder(orderedIds);
     setCats((prev) => {
@@ -53,10 +59,10 @@ export function CategoryProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const defaultCatId = cats.find((c) => c.isDefault === 1)?.id ?? cats[0]?.id ?? null;
+  const defaultCatId = cats.find((c) => c.isDefault === 1)?.id ?? null;
 
   return (
-    <CategoryContext.Provider value={{ cats, defaultCatId, addCat, updateCat, removeCat, setDefault, reorder }}>
+    <CategoryContext.Provider value={{ cats, defaultCatId, addCat, updateCat, removeCat, setDefault, clearDefault, reorder }}>
       {children}
     </CategoryContext.Provider>
   );

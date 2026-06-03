@@ -40,6 +40,10 @@ export async function setDefault(id: number) {
   await db.update(categories).set({ isDefault: 1 }).where(eq(categories.id, id));
 }
 
+export async function clearDefault() {
+  await db.update(categories).set({ isDefault: 0 });
+}
+
 export async function reorder(orderedIds: number[]) {
   await Promise.all(
     orderedIds.map((id, i) =>

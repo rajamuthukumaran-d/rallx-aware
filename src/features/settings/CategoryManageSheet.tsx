@@ -16,7 +16,7 @@ interface Props {
 
 export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }: Props) {
   const theme = useTheme();
-  const { cats, addCat, updateCat, removeCat } = useCategories();
+  const { cats, addCat, updateCat, removeCat, clearDefault } = useCategories();
 
   const handleClose = () => {
     cats.filter((c) => !c.name.trim()).forEach((c) => removeCat(c.id));
@@ -45,10 +45,6 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
   const remove = (id: number) => {
     if (cats.length <= 1) return;
     removeCat(id);
-    if (defaultCat === id) {
-      const next = cats.find((c) => c.id !== id);
-      if (next) setDefaultCat(next.id);
-    }
   };
 
   const add = async () => {
@@ -94,7 +90,7 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
                   placeholderTextColor={C.onFaint}
                   style={styles.nameInput}
                 />
-                <Pressable onPress={() => setDefaultCat(c.id)}
+                <Pressable onPress={() => isDefault ? clearDefault() : setDefaultCat(c.id)}
                   style={[styles.iconBtn, { backgroundColor: isDefault ? theme.accent + '26' : 'transparent' }]}>
                   <Icon name="check" size={18} color={isDefault ? theme.accent : C.onFaint} />
                 </Pressable>
