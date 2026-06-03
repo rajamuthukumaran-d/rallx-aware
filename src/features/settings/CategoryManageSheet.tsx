@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
+import { DeleteButton } from '@/components/DeleteButton';
 import { CAT_PALETTE } from '@/data/mock-data';
 import { C, cardStyle } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -114,9 +115,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                     <Icon name="check" size={18} color={theme.accent} />
                   </Pressable>
                 )}
-                <Pressable onPress={() => remove(c.id)} style={styles.iconBtn}>
-                  <Icon name="trash" size={18} color={C.onFaint} />
-                </Pressable>
+                <DeleteButton onDelete={() => remove(c.id)} />
               </View>
             );
           })}
