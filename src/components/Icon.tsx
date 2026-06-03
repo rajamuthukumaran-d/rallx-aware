@@ -5,7 +5,7 @@ export type IconName =
   | 'home' | 'stats' | 'timer' | 'cal' | 'settings'
   | 'plus' | 'chevL' | 'chevR' | 'chevU' | 'chevD'
   | 'edit' | 'pause' | 'play' | 'restart' | 'stop'
-  | 'close' | 'check' | 'up' | 'flame';
+  | 'close' | 'check' | 'up' | 'flame' | 'trash';
 
 const PATHS: Record<IconName, string> = {
   home:     'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10',
@@ -27,6 +27,7 @@ const PATHS: Record<IconName, string> = {
   check:    'M5 12l5 5 9-11',
   up:       'M12 19V5M5 12l7-7 7 7',
   flame:    'M12 3c1 3-2 4-2 7a2 2 0 0 0 4 0c2 2 3 4 3 6a5 5 0 0 1-10 0c0-4 5-5 5-13Z',
+  trash:    'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
 };
 
 interface IconProps {

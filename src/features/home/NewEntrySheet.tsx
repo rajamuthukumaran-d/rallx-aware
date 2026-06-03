@@ -6,7 +6,8 @@ import { CategoryChip } from '@/components/CategoryChip';
 import { RatioEditor } from '@/components/RatioEditor';
 import { ProdSlider } from '@/components/ProdSlider';
 import { Icon } from '@/components/Icon';
-import { Category, Activity, getCatMap } from '@/data/mock-data';
+import { Activity, getCatMap } from '@/data/mock-data';
+import { useCategories } from '@/db/CategoryContext';
 import { C } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -14,21 +15,27 @@ interface Props {
   open: boolean;
   onClose: () => void;
   slot: string;
-  cats: Category[];
-  defaultCat: string;
 }
 
-export function NewEntrySheet({ open, onClose, slot, cats, defaultCat }: Props) {
+export function NewEntrySheet({ open, onClose, slot }: Props) {
   const theme = useTheme();
+  const { cats } = useCategories();
+  const defaultCatId = cats[0] ? String(cats[0].id) : '';
   const equalize = (list: Activity[]) => list.map((a) => ({ ...a, ratio: 1 / list.length }));
 
-  const [acts, setActs] = useState<Activity[]>([{ cat: defaultCat, ratio: 1 }]);
+  const [acts, setActs] = useState<Activity[]>(
+    defaultCatId ? [{ cat: defaultCatId, ratio: 1 }] : []
+  );
   const [prod, setProd] = useState(4);
   const [note, setNote] = useState('');
 
   useEffect(() => {
-    if (open) { setActs([{ cat: defaultCat, ratio: 1 }]); setProd(4); setNote(''); }
-  }, [open, defaultCat]);
+    if (open) {
+      setActs(defaultCatId ? [{ cat: defaultCatId, ratio: 1 }] : []);
+      setProd(4);
+      setNote('');
+    }
+  }, [open, defaultCatId]);
 
   const toggleCat = (id: string) => {
     const idx = acts.findIndex((a) => a.cat === id);
@@ -40,6 +47,7 @@ export function NewEntrySheet({ open, onClose, slot, cats, defaultCat }: Props) 
     }
   };
 
+  const catMap = getCatMap(cats);
   const multi = acts.length > 1;
 
   return (
@@ -64,13 +72,13 @@ export function NewEntrySheet({ open, onClose, slot, cats, defaultCat }: Props) 
             contentContainerStyle={{ gap: 9, paddingHorizontal: 20 }}>
             {cats.map((c) => (
               <CategoryChip key={c.id} catObj={c}
-                selected={acts.some((a) => a.cat === c.id)}
-                onPress={() => toggleCat(c.id)} />
+                selected={acts.some((a) => a.cat === String(c.id))}
+                onPress={() => toggleCat(String(c.id))} />
             ))}
           </ScrollView>
           {multi && (
             <View style={{ marginTop: 16 }}>
-              <RatioEditor acts={acts} cats={getCatMap(cats)} onChange={setActs} />
+              <RatioEditor acts={acts} cats={catMap} onChange={setActs} />
             </View>
           )}
         </View>

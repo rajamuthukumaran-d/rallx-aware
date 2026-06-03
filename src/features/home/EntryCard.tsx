@@ -1,16 +1,17 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Entry, CATEGORIES, getCatMap } from '@/data/mock-data';
+import { Entry, getCatMap } from '@/data/mock-data';
+import { useCategories } from '@/db/CategoryContext';
 import { C, cardStyle, dm } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { CategoryChip } from '@/components/CategoryChip';
 import { ProdDots } from '@/components/ProdDots';
 import { RatioBar } from '@/components/RatioBar';
 
-const CAT = getCatMap(CATEGORIES);
-
 export function EntryCard({ e }: { e: Entry }) {
   const theme = useTheme();
+  const { cats } = useCategories();
+  const CAT = getCatMap(cats);
   const m = dm(theme.density);
   const multi = e.acts.length > 1;
   return (

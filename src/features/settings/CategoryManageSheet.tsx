@@ -1,74 +1,154 @@
-import React from 'react';
+import { useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
-import { Category, CAT_PALETTE } from '@/data/mock-data';
+import { DeleteButton } from '@/components/DeleteButton';
+import { CAT_PALETTE } from '@/data/mock-data';
 import { C, cardStyle } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useCategories } from '@/db/CategoryContext';
+import type { Category } from '@/db/schema';
 
 interface Props {
-  open: boolean; onClose: () => void;
-  cats: Category[]; setCats: (c: Category[]) => void;
-  defaultCat: string; setDefaultCat: (id: string) => void;
+  open: boolean;
+  onClose: () => void;
 }
 
-export function CategoryManageSheet({ open, onClose, cats, setCats, defaultCat, setDefaultCat }: Props) {
+type Draft = { icon: string; name: string; color: string };
+
+export function CategoryManageSheet({ open, onClose }: Props) {
   const theme = useTheme();
+  const { cats, addCat, updateCat, removeCat } = useCategories();
 
-  const rename = (id: string, label: string) =>
-    setCats(cats.map((c) => c.id === id ? { ...c, label } : c));
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  const [pending, setPending] = useState<{ icon: string; name: string } | null>(null);
+  const pendingNameRef = useRef<TextInput | null>(null);
+  const shouldFocusPending = useRef(false);
 
-  const cycleColor = (id: string) => {
-    const cur = cats.find((c) => c.id === id)!;
-    const idx = CAT_PALETTE.indexOf(cur.color);
-    const next = CAT_PALETTE[(idx + 1) % CAT_PALETTE.length];
-    setCats(cats.map((c) => c.id === id ? { ...c, color: next } : c));
+  const handleClose = () => {
+    setDrafts({});
+    setPending(null);
+    onClose();
   };
 
-  const remove = (id: string) => {
+  const display = (c: Category) => drafts[c.id] ?? c;
+
+  const setDraft = (id: number, update: Partial<Draft>) => {
+    setDrafts((prev) => {
+      const cat = cats.find((c) => c.id === id)!;
+      const base = prev[id] ?? { icon: cat.icon, name: cat.name, color: cat.color };
+      return { ...prev, [id]: { ...base, ...update } };
+    });
+  };
+
+  const confirmEdit = async (id: number) => {
+    const draft = drafts[id];
+    if (!draft) return;
+    await updateCat(id, { ...draft, name: draft.name.trim() });
+    setDrafts((prev) => { const next = { ...prev }; delete next[id]; return next; });
+  };
+
+  const cycleColor = (id: number) => {
+    const cur = display(cats.find((c) => c.id === id)!);
+    const idx = CAT_PALETTE.indexOf(cur.color);
+    setDraft(id, { color: CAT_PALETTE[(idx + 1) % CAT_PALETTE.length] });
+  };
+
+  const remove = (id: number) => {
     if (cats.length <= 1) return;
-    const rest = cats.filter((c) => c.id !== id);
-    setCats(rest);
-    if (defaultCat === id) setDefaultCat(rest[0].id);
+    removeCat(id);
+    setDrafts((prev) => { const next = { ...prev }; delete next[id]; return next; });
+  };
+
+  const confirmPending = async () => {
+    if (!pending?.name.trim()) return;
+    await addCat({
+      icon: pending.icon,
+      name: pending.name.trim(),
+      color: CAT_PALETTE[cats.length % CAT_PALETTE.length],
+      defaultProd: 3,
+    });
+    setPending(null);
   };
 
   const add = () => {
-    const id = 'cat' + Date.now();
-    setCats([...cats, { id, emoji: '✨', label: 'New Activity', color: CAT_PALETTE[cats.length % CAT_PALETTE.length] }]);
+    shouldFocusPending.current = true;
+    setPending({ icon: '✨', name: '' });
   };
 
   return (
-    <Sheet open={open} onClose={onClose} maxH={700}>
+    <Sheet open={open} onClose={handleClose} maxH={700}>
       <View style={{ paddingHorizontal: 20, paddingBottom: 22 }}>
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Categories</Text>
-            <Text style={styles.sub}>Tap the dot to recolor · star sets the default</Text>
+            <Text style={styles.sub}>Tap the dot to cycle color</Text>
           </View>
-          <Pressable onPress={onClose} style={styles.closeBtn}>
+          <Pressable onPress={handleClose} style={styles.closeBtn}>
             <Icon name="close" size={22} color={C.onVar} />
           </Pressable>
         </View>
         <ScrollView style={{ marginTop: 14 }} contentContainerStyle={{ gap: 9 }} showsVerticalScrollIndicator={false}>
           {cats.map((c) => {
-            const isDefault = c.id === defaultCat;
+            const d = display(c);
+            const isDirty = !!drafts[c.id];
             return (
               <View key={c.id} style={[cardStyle(theme), styles.catRow]}>
                 <Pressable onPress={() => cycleColor(c.id)}
-                  style={[styles.colorDot, { backgroundColor: c.color }]} />
-                <Text style={{ fontSize: 18 }}>{c.emoji}</Text>
-                <TextInput value={c.label} onChangeText={(v) => rename(c.id, v)}
-                  style={styles.nameInput} />
-                <Pressable onPress={() => setDefaultCat(c.id)}
-                  style={[styles.iconBtn, { backgroundColor: isDefault ? theme.accent + '26' : 'transparent' }]}>
-                  <Icon name="check" size={18} color={isDefault ? theme.accent : C.onFaint} />
-                </Pressable>
-                <Pressable onPress={() => remove(c.id)} style={styles.iconBtn}>
-                  <Icon name="close" size={18} color={C.onFaint} />
-                </Pressable>
+                  style={[styles.colorDot, { backgroundColor: d.color }]} />
+                <TextInput
+                  value={d.icon}
+                  onChangeText={(v) => setDraft(c.id, { icon: v })}
+                  style={styles.emojiInput}
+                />
+                <TextInput
+                  value={d.name}
+                  onChangeText={(v) => setDraft(c.id, { name: v })}
+                  onSubmitEditing={() => confirmEdit(c.id)}
+                  placeholder="Category name"
+                  placeholderTextColor={C.onFaint}
+                  style={styles.nameInput}
+                />
+                {isDirty && (
+                  <Pressable onPress={() => confirmEdit(c.id)}
+                    style={[styles.iconBtn, { backgroundColor: theme.accent + '26' }]}>
+                    <Icon name="check" size={18} color={theme.accent} />
+                  </Pressable>
+                )}
+                <DeleteButton onDelete={() => remove(c.id)} />
               </View>
             );
           })}
+
+          {pending !== null && (
+            <View style={[cardStyle(theme), styles.catRow]}>
+              <View style={[styles.colorDot, { backgroundColor: CAT_PALETTE[cats.length % CAT_PALETTE.length] }]} />
+              <TextInput
+                value={pending.icon}
+                onChangeText={(v) => setPending((p) => p ? { ...p, icon: v } : p)}
+                style={styles.emojiInput}
+              />
+              <TextInput
+                ref={(r) => {
+                  pendingNameRef.current = r;
+                  if (r && shouldFocusPending.current) {
+                    shouldFocusPending.current = false;
+                    r.focus();
+                  }
+                }}
+                value={pending.name}
+                onChangeText={(v) => setPending((p) => p ? { ...p, name: v } : p)}
+                onSubmitEditing={confirmPending}
+                placeholder="Category name"
+                placeholderTextColor={C.onFaint}
+                style={styles.nameInput}
+              />
+              <Pressable onPress={confirmPending}
+                style={[styles.iconBtn, { backgroundColor: pending.name.trim() ? theme.accent + '26' : 'transparent' }]}>
+                <Icon name="check" size={18} color={pending.name.trim() ? theme.accent : C.onFaint} />
+              </Pressable>
+            </View>
+          )}
         </ScrollView>
         <Pressable onPress={add} style={[styles.addBtn, { borderColor: C.outline }]}>
           <Icon name="plus" size={18} color={theme.accent} />
@@ -86,6 +166,7 @@ const styles = StyleSheet.create({
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   catRow: { padding: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   colorDot: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)' },
+  emojiInput: { width: 28, textAlign: 'center', fontSize: 18, backgroundColor: 'transparent' },
   nameInput: { flex: 1, backgroundColor: 'transparent', color: C.onSurface, fontSize: 14.5, fontWeight: '600' },
   iconBtn: { width: 34, height: 34, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   addBtn: { marginTop: 14, paddingVertical: 13, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed',
