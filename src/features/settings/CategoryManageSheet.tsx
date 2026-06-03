@@ -10,13 +10,11 @@ import { useCategories } from '@/db/CategoryContext';
 interface Props {
   open: boolean;
   onClose: () => void;
-  defaultCat: number | null;
-  setDefaultCat: (id: number) => void;
 }
 
-export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }: Props) {
+export function CategoryManageSheet({ open, onClose }: Props) {
   const theme = useTheme();
-  const { cats, addCat, updateCat, removeCat, clearDefault } = useCategories();
+  const { cats, addCat, updateCat, removeCat } = useCategories();
 
   const handleClose = () => {
     cats.filter((c) => !c.name.trim()).forEach((c) => removeCat(c.id));
@@ -63,7 +61,7 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Categories</Text>
-            <Text style={styles.sub}>Tap the dot to recolor · star sets the default</Text>
+            <Text style={styles.sub}>Tap the dot to cycle color</Text>
           </View>
           <Pressable onPress={handleClose} style={styles.closeBtn}>
             <Icon name="close" size={22} color={C.onVar} />
@@ -71,7 +69,6 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
         </View>
         <ScrollView style={{ marginTop: 14 }} contentContainerStyle={{ gap: 9 }} showsVerticalScrollIndicator={false}>
           {cats.map((c) => {
-            const isDefault = c.id === defaultCat;
             return (
               <View key={c.id} style={[cardStyle(theme), styles.catRow]}>
                 <Pressable onPress={() => cycleColor(c.id)}
@@ -90,10 +87,6 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
                   placeholderTextColor={C.onFaint}
                   style={styles.nameInput}
                 />
-                <Pressable onPress={() => isDefault ? clearDefault() : setDefaultCat(c.id)}
-                  style={[styles.iconBtn, { backgroundColor: isDefault ? theme.accent + '26' : 'transparent' }]}>
-                  <Icon name="check" size={18} color={isDefault ? theme.accent : C.onFaint} />
-                </Pressable>
                 <Pressable onPress={() => remove(c.id)} style={styles.iconBtn}>
                   <Icon name="trash" size={18} color={C.onFaint} />
                 </Pressable>

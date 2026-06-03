@@ -4,6 +4,7 @@ import { Header } from '@/components/Header';
 import { Toggle } from '@/components/Toggle';
 import { Icon } from '@/components/Icon';
 import { CategoryManageSheet } from './CategoryManageSheet';
+import { DefaultCategorySheet } from './DefaultCategorySheet';
 import { ReminderSheet, ReminderValue } from './ReminderSheet';
 import { useCategories } from '@/db/CategoryContext';
 import { C, cardStyle, BottomTabInset } from '@/constants/theme';
@@ -11,10 +12,11 @@ import { useTheme } from '@/hooks/use-theme';
 
 export function SettingsScreen() {
   const theme = useTheme();
-  const { cats, defaultCatId, setDefault } = useCategories();
+  const { cats, defaultCatId } = useCategories();
   const [reminderOn, setReminderOn] = useState(true);
   const [reminder, setReminder] = useState<ReminderValue>({ h: 8, m: 0, ampm: 'PM', repeat: 'Every day' });
   const [catSheet, setCatSheet] = useState(false);
+  const [defaultCatSheet, setDefaultCatSheet] = useState(false);
   const [reminderSheet, setReminderSheet] = useState(false);
 
   const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
@@ -47,7 +49,11 @@ export function SettingsScreen() {
 
         <SectionLabel accent={theme.accent}>Journaling</SectionLabel>
         <Pressable onPress={() => setCatSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
-          <RowText label="Manage categories" sub={`${cats.length} categories · default ${defLabel}`} />
+          <RowText label="Manage categories" sub={`${cats.length} categories`} />
+          <Icon name="chevR" size={20} color={C.onFaint} />
+        </Pressable>
+        <Pressable onPress={() => setDefaultCatSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Default category" sub={defLabel} />
           <Icon name="chevR" size={20} color={C.onFaint} />
         </Pressable>
 
@@ -68,8 +74,8 @@ export function SettingsScreen() {
         </View>
       </ScrollView>
 
-      <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)}
-        defaultCat={defaultCatId} setDefaultCat={(id) => { setDefault(id); }} />
+      <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)} />
+      <DefaultCategorySheet open={defaultCatSheet} onClose={() => setDefaultCatSheet(false)} />
       <ReminderSheet open={reminderSheet} onClose={() => setReminderSheet(false)}
         value={reminder} onApply={setReminder} />
     </View>
