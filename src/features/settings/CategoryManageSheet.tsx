@@ -65,7 +65,11 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
               <View key={c.id} style={[cardStyle(theme), styles.catRow]}>
                 <Pressable onPress={() => cycleColor(c.id)}
                   style={[styles.colorDot, { backgroundColor: c.color }]} />
-                <Text style={{ fontSize: 18 }}>{c.icon}</Text>
+                <TextInput
+                  value={c.icon}
+                  onChangeText={(v) => updateCat(c.id, { icon: v })}
+                  style={styles.emojiInput}
+                />
                 <TextInput value={c.name} onChangeText={(v) => rename(c.id, v)}
                   style={styles.nameInput} />
                 <Pressable onPress={() => setDefaultCat(c.id)}
@@ -95,6 +99,7 @@ const styles = StyleSheet.create({
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   catRow: { padding: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   colorDot: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)' },
+  emojiInput: { width: 28, textAlign: 'center', fontSize: 18, backgroundColor: 'transparent' },
   nameInput: { flex: 1, backgroundColor: 'transparent', color: C.onSurface, fontSize: 14.5, fontWeight: '600' },
   iconBtn: { width: 34, height: 34, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   addBtn: { marginTop: 14, paddingVertical: 13, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed',
