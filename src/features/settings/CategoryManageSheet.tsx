@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
@@ -17,6 +17,16 @@ interface Props {
 export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }: Props) {
   const theme = useTheme();
   const { cats, addCat, updateCat, removeCat } = useCategories();
+
+  const nameRefs = useRef<Record<number, TextInput | null>>({});
+  const [focusNewCat, setFocusNewCat] = useState(false);
+
+  useEffect(() => {
+    if (!focusNewCat || cats.length === 0) return;
+    const last = cats[cats.length - 1];
+    nameRefs.current[last.id]?.focus();
+    setFocusNewCat(false);
+  }, [cats, focusNewCat]);
 
   const rename = (id: number, name: string) => updateCat(id, { name });
 
@@ -37,13 +47,14 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
     }
   };
 
-  const add = () => {
-    addCat({
+  const add = async () => {
+    await addCat({
       icon: '✨',
-      name: 'New Activity',
+      name: '',
       color: CAT_PALETTE[cats.length % CAT_PALETTE.length],
       defaultProd: 3,
     });
+    setFocusNewCat(true);
   };
 
   return (
@@ -70,8 +81,14 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
                   onChangeText={(v) => updateCat(c.id, { icon: v })}
                   style={styles.emojiInput}
                 />
-                <TextInput value={c.name} onChangeText={(v) => rename(c.id, v)}
-                  style={styles.nameInput} />
+                <TextInput
+                  ref={(r) => { nameRefs.current[c.id] = r; }}
+                  value={c.name}
+                  onChangeText={(v) => rename(c.id, v)}
+                  placeholder="Category name"
+                  placeholderTextColor={C.onFaint}
+                  style={styles.nameInput}
+                />
                 <Pressable onPress={() => setDefaultCat(c.id)}
                   style={[styles.iconBtn, { backgroundColor: isDefault ? theme.accent + '26' : 'transparent' }]}>
                   <Icon name="check" size={18} color={isDefault ? theme.accent : C.onFaint} />
