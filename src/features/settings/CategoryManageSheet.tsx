@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
@@ -6,53 +6,73 @@ import { CAT_PALETTE } from '@/data/mock-data';
 import { C, cardStyle } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCategories } from '@/db/CategoryContext';
+import type { Category } from '@/db/schema';
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
+type Draft = { icon: string; name: string; color: string };
+
 export function CategoryManageSheet({ open, onClose }: Props) {
   const theme = useTheme();
   const { cats, addCat, updateCat, removeCat } = useCategories();
 
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  const [pending, setPending] = useState<{ icon: string; name: string } | null>(null);
+  const pendingNameRef = useRef<TextInput | null>(null);
+  const shouldFocusPending = useRef(false);
+
   const handleClose = () => {
-    cats.filter((c) => !c.name.trim()).forEach((c) => removeCat(c.id));
+    setDrafts({});
+    setPending(null);
     onClose();
   };
 
-  const nameRefs = useRef<Record<number, TextInput | null>>({});
-  const shouldFocusNew = useRef(false);
+  const display = (c: Category) => drafts[c.id] ?? c;
 
-  useEffect(() => {
-    if (!shouldFocusNew.current || cats.length === 0) return;
-    shouldFocusNew.current = false;
-    nameRefs.current[cats[cats.length - 1].id]?.focus();
-  }, [cats]);
+  const setDraft = (id: number, update: Partial<Draft>) => {
+    setDrafts((prev) => {
+      const cat = cats.find((c) => c.id === id)!;
+      const base = prev[id] ?? { icon: cat.icon, name: cat.name, color: cat.color };
+      return { ...prev, [id]: { ...base, ...update } };
+    });
+  };
 
-  const rename = (id: number, name: string) => updateCat(id, { name });
+  const confirmEdit = async (id: number) => {
+    const draft = drafts[id];
+    if (!draft) return;
+    await updateCat(id, { ...draft, name: draft.name.trim() });
+    setDrafts((prev) => { const next = { ...prev }; delete next[id]; return next; });
+  };
 
   const cycleColor = (id: number) => {
-    const cur = cats.find((c) => c.id === id);
-    if (!cur) return;
+    const cur = display(cats.find((c) => c.id === id)!);
     const idx = CAT_PALETTE.indexOf(cur.color);
-    const next = CAT_PALETTE[(idx + 1) % CAT_PALETTE.length];
-    updateCat(id, { color: next });
+    setDraft(id, { color: CAT_PALETTE[(idx + 1) % CAT_PALETTE.length] });
   };
 
   const remove = (id: number) => {
     if (cats.length <= 1) return;
     removeCat(id);
+    setDrafts((prev) => { const next = { ...prev }; delete next[id]; return next; });
   };
 
-  const add = async () => {
+  const confirmPending = async () => {
+    if (!pending?.name.trim()) return;
     await addCat({
-      icon: '✨',
-      name: '',
+      icon: pending.icon,
+      name: pending.name.trim(),
       color: CAT_PALETTE[cats.length % CAT_PALETTE.length],
       defaultProd: 3,
     });
-    shouldFocusNew.current = true;
+    setPending(null);
+  };
+
+  const add = () => {
+    shouldFocusPending.current = true;
+    setPending({ icon: '✨', name: '' });
   };
 
   return (
@@ -69,30 +89,67 @@ export function CategoryManageSheet({ open, onClose }: Props) {
         </View>
         <ScrollView style={{ marginTop: 14 }} contentContainerStyle={{ gap: 9 }} showsVerticalScrollIndicator={false}>
           {cats.map((c) => {
+            const d = display(c);
+            const isDirty = !!drafts[c.id];
             return (
               <View key={c.id} style={[cardStyle(theme), styles.catRow]}>
                 <Pressable onPress={() => cycleColor(c.id)}
-                  style={[styles.colorDot, { backgroundColor: c.color }]} />
+                  style={[styles.colorDot, { backgroundColor: d.color }]} />
                 <TextInput
-                  value={c.icon}
-                  onChangeText={(v) => updateCat(c.id, { icon: v })}
+                  value={d.icon}
+                  onChangeText={(v) => setDraft(c.id, { icon: v })}
                   style={styles.emojiInput}
                 />
                 <TextInput
-                  ref={(r) => { nameRefs.current[c.id] = r; }}
-                  value={c.name}
-                  onChangeText={(v) => rename(c.id, v)}
-                  onBlur={() => { if (!c.name.trim()) remove(c.id); }}
+                  value={d.name}
+                  onChangeText={(v) => setDraft(c.id, { name: v })}
+                  onSubmitEditing={() => confirmEdit(c.id)}
                   placeholder="Category name"
                   placeholderTextColor={C.onFaint}
                   style={styles.nameInput}
                 />
+                {isDirty && (
+                  <Pressable onPress={() => confirmEdit(c.id)}
+                    style={[styles.iconBtn, { backgroundColor: theme.accent + '26' }]}>
+                    <Icon name="check" size={18} color={theme.accent} />
+                  </Pressable>
+                )}
                 <Pressable onPress={() => remove(c.id)} style={styles.iconBtn}>
                   <Icon name="trash" size={18} color={C.onFaint} />
                 </Pressable>
               </View>
             );
           })}
+
+          {pending !== null && (
+            <View style={[cardStyle(theme), styles.catRow]}>
+              <View style={[styles.colorDot, { backgroundColor: CAT_PALETTE[cats.length % CAT_PALETTE.length] }]} />
+              <TextInput
+                value={pending.icon}
+                onChangeText={(v) => setPending((p) => p ? { ...p, icon: v } : p)}
+                style={styles.emojiInput}
+              />
+              <TextInput
+                ref={(r) => {
+                  pendingNameRef.current = r;
+                  if (r && shouldFocusPending.current) {
+                    shouldFocusPending.current = false;
+                    r.focus();
+                  }
+                }}
+                value={pending.name}
+                onChangeText={(v) => setPending((p) => p ? { ...p, name: v } : p)}
+                onSubmitEditing={confirmPending}
+                placeholder="Category name"
+                placeholderTextColor={C.onFaint}
+                style={styles.nameInput}
+              />
+              <Pressable onPress={confirmPending}
+                style={[styles.iconBtn, { backgroundColor: pending.name.trim() ? theme.accent + '26' : 'transparent' }]}>
+                <Icon name="check" size={18} color={pending.name.trim() ? theme.accent : C.onFaint} />
+              </Pressable>
+            </View>
+          )}
         </ScrollView>
         <Pressable onPress={add} style={[styles.addBtn, { borderColor: C.outline }]}>
           <Icon name="plus" size={18} color={theme.accent} />
