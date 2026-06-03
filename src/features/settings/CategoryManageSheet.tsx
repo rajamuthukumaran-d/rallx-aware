@@ -18,6 +18,11 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
   const theme = useTheme();
   const { cats, addCat, updateCat, removeCat } = useCategories();
 
+  const handleClose = () => {
+    cats.filter((c) => !c.name.trim()).forEach((c) => removeCat(c.id));
+    onClose();
+  };
+
   const nameRefs = useRef<Record<number, TextInput | null>>({});
   const shouldFocusNew = useRef(false);
 
@@ -57,14 +62,14 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
   };
 
   return (
-    <Sheet open={open} onClose={onClose} maxH={700}>
+    <Sheet open={open} onClose={handleClose} maxH={700}>
       <View style={{ paddingHorizontal: 20, paddingBottom: 22 }}>
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Categories</Text>
             <Text style={styles.sub}>Tap the dot to recolor · star sets the default</Text>
           </View>
-          <Pressable onPress={onClose} style={styles.closeBtn}>
+          <Pressable onPress={handleClose} style={styles.closeBtn}>
             <Icon name="close" size={22} color={C.onVar} />
           </Pressable>
         </View>
@@ -84,6 +89,7 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
                   ref={(r) => { nameRefs.current[c.id] = r; }}
                   value={c.name}
                   onChangeText={(v) => rename(c.id, v)}
+                  onBlur={() => { if (!c.name.trim()) remove(c.id); }}
                   placeholder="Category name"
                   placeholderTextColor={C.onFaint}
                   style={styles.nameInput}
@@ -93,7 +99,7 @@ export function CategoryManageSheet({ open, onClose, defaultCat, setDefaultCat }
                   <Icon name="check" size={18} color={isDefault ? theme.accent : C.onFaint} />
                 </Pressable>
                 <Pressable onPress={() => remove(c.id)} style={styles.iconBtn}>
-                  <Icon name="close" size={18} color={C.onFaint} />
+                  <Icon name="trash" size={18} color={C.onFaint} />
                 </Pressable>
               </View>
             );
