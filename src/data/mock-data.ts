@@ -5,15 +5,6 @@ export interface Activity {
   ratio: number;
 }
 
-export interface Entry {
-  start: string;
-  end: string;
-  ampm: string;
-  prod: number;
-  note: string;
-  acts: Activity[];
-}
-
 export interface DayEntry {
   slot: string;
   prod: number;
@@ -28,23 +19,6 @@ export const CAT_PALETTE = [
 export function getCatMap(cats: Category[]): Record<string, Category> {
   return Object.fromEntries(cats.map((c) => [c.id, c]));
 }
-
-export const TODAY_ENTRIES: Entry[] = [
-  { start: '8:00', end: '9:00',  ampm: 'AM', prod: 2, note: 'Coffee + inbox triage. Slow start, planned the day.',
-    acts: [{ cat: 'break', ratio: 1 }] },
-  { start: '9:00', end: '10:00', ampm: 'AM', prod: 5, note: 'Auth refactor — ripped out the legacy session layer. Pure flow.',
-    acts: [{ cat: 'deep', ratio: 1 }] },
-  { start: '10:00', end: '11:00', ampm: 'AM', prod: 4, note: 'Token middleware, then reviewed two PRs that were blocking the team.',
-    acts: [{ cat: 'deep', ratio: 0.65 }, { cat: 'review', ratio: 0.35 }] },
-  { start: '11:00', end: '12:00', ampm: 'PM', prod: 3, note: 'Sprint planning, with a chunk of follow-up emails after.',
-    acts: [{ cat: 'meet', ratio: 0.7 }, { cat: 'email', ratio: 0.3 }] },
-  { start: '12:00', end: '1:00', ampm: 'PM', prod: 1, note: 'Lunch + a walk around the block.',
-    acts: [{ cat: 'break', ratio: 1 }] },
-  { start: '1:00', end: '2:00',  ampm: 'PM', prod: 2, note: 'Cleared the inbox, filed the expense report.',
-    acts: [{ cat: 'email', ratio: 1 }] },
-  { start: '2:00', end: '3:00',  ampm: 'PM', prod: 5, note: 'Dashboard skeleton + live data binding, broke for a design sync.',
-    acts: [{ cat: 'deep', ratio: 0.55 }, { cat: 'meet', ratio: 0.25 }, { cat: 'learn', ratio: 0.2 }] },
-];
 
 export const WEEK_STATS: { cat: string; hours: number; avg: number }[] = [
   { cat: 'deep',   hours: 18.5, avg: 4.4 },

@@ -1,20 +1,102 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { EntryCard } from './EntryCard';
 import { NewEntrySheet } from './NewEntrySheet';
-import { TODAY_ENTRIES } from '@/data/mock-data';
+import { useEntries } from '@/hooks/use-entries';
 import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { EntryWithActivities } from '@/db/entryRepository';
+
+function localDateISO(date: Date): string {
+  const y = date.getFullYear();
+  const mo = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${d}`;
+}
+
+function offsetToDateISO(offset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return localDateISO(d);
+}
+
+function generateSlots(dateISO: string): string[] {
+  const today = localDateISO(new Date());
+  if (dateISO > today) return [];
+  const endHour = dateISO === today ? new Date().getHours() : 22;
+  const slots: string[] = [];
+  for (let h = 6; h <= endHour; h++) {
+    slots.push(`${dateISO}T${String(h).padStart(2, '0')}:00:00`);
+  }
+  return slots;
+}
+
+function formatHour(h: number): string {
+  const ampm = h < 12 ? 'AM' : 'PM';
+  const display = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${display}:00 ${ampm}`;
+}
+
+function slotLabel(entryTime: string): string {
+  const h = parseInt(entryTime.slice(11, 13), 10);
+  return `${formatHour(h)}–${formatHour(h + 1)}`;
+}
+
+function currentSlotTime(): string {
+  const d = new Date();
+  return `${localDateISO(d)}T${String(d.getHours()).padStart(2, '0')}:00:00`;
+}
+
+interface SheetState {
+  open: boolean;
+  entryTime: string;
+  label: string;
+  existingEntry?: EntryWithActivities;
+}
+
+const CLOSED_SHEET: SheetState = { open: false, entryTime: '', label: '' };
 
 export function HomeScreen() {
   const theme = useTheme();
   const m = dm(theme.density);
   const [dayOffset, setDayOffset] = useState(0);
-  const [entrySheet, setEntrySheet] = useState<string | null>(null);
+  const [showEmpty, setShowEmpty] = useState(true);
+  const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
 
-  const label = dayOffset === 0 ? 'Today' : dayOffset === -1 ? 'Yesterday' : dayOffset === 1 ? 'Tomorrow' : `${dayOffset > 0 ? '+' : ''}${dayOffset}d`;
+  const dateISO = offsetToDateISO(dayOffset);
+  const { entries, refresh } = useEntries(dateISO);
+
+  const entryMap = useMemo(
+    () => Object.fromEntries(entries.map((e) => [e.entryTime, e])),
+    [entries]
+  );
+
+  const slots = useMemo(() => generateSlots(dateISO), [dateISO]);
+  const isFuture = dateISO > localDateISO(new Date());
+
+  const openSheet = (entryTime: string, existing?: EntryWithActivities) =>
+    setSheet({ open: true, entryTime, label: slotLabel(entryTime), existingEntry: existing });
+
+  const handleFab = () => {
+    const slot = currentSlotTime();
+    openSheet(slot, entryMap[slot]);
+  };
+
+  const dayLabel =
+    dayOffset === 0 ? 'Today'
+    : dayOffset === -1 ? 'Yesterday'
+    : dayOffset === 1 ? 'Tomorrow'
+    : `${dayOffset > 0 ? '+' : ''}${dayOffset}d`;
+
+  const displayDate = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + dayOffset);
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  })();
+
+  const visibleSlots = showEmpty ? slots : slots.filter((s) => entryMap[s]);
 
   return (
     <View style={styles.container}>
@@ -24,40 +106,80 @@ export function HomeScreen() {
         <Pressable onPress={() => setDayOffset((d) => d - 1)} style={styles.iconBtn}>
           <Icon name="chevL" size={22} color={C.onVar} />
         </Pressable>
-        <Text style={styles.dateStr}>Mon, Jun 2</Text>
-        <Pressable onPress={() => setDayOffset(0)}
-          style={[styles.pill, { backgroundColor: dayOffset === 0 ? theme.accent : C.surfaceHi }]}>
-          <Text style={[styles.pillTxt, { color: dayOffset === 0 ? '#fff' : C.onVar }]}>{label}</Text>
+        <Text style={styles.dateStr}>{displayDate}</Text>
+        <Pressable
+          onPress={() => setDayOffset(0)}
+          style={[styles.pill, { backgroundColor: dayOffset === 0 ? theme.accent : C.surfaceHi }]}
+        >
+          <Text style={[styles.pillTxt, { color: dayOffset === 0 ? '#fff' : C.onVar }]}>
+            {dayLabel}
+          </Text>
         </Pressable>
         <Pressable onPress={() => setDayOffset((d) => d + 1)} style={styles.iconBtn}>
           <Icon name="chevR" size={22} color={C.onVar} />
         </Pressable>
+        <Pressable onPress={() => setShowEmpty((v) => !v)} style={styles.iconBtn}>
+          <Icon
+            name={showEmpty ? 'eye' : 'eyeOff'}
+            size={20}
+            color={showEmpty ? theme.accent : C.onVar}
+          />
+        </Pressable>
       </View>
 
-      <ScrollView style={styles.scroll} contentContainerStyle={{ padding: 16, gap: m.gap, paddingBottom: BottomTabInset + 40 }}>
-        {TODAY_ENTRIES.map((e, i) => <EntryCard key={i} e={e} />)}
-
-        <Pressable onPress={() => setEntrySheet('3:00–4:00 PM')}
-          style={[cardStyle(theme), styles.emptySlot]}>
-          <View style={[styles.plusCircle, { backgroundColor: C.surfaceHi }]}>
-            <Icon name="plus" size={20} color={theme.accent} />
-          </View>
-          <View style={{ gap: 3 }}>
-            <Text style={styles.emptyTime}>3:00–4:00 PM</Text>
-            <Text style={styles.emptyHint}>Nothing logged yet — tap to add</Text>
-          </View>
-        </Pressable>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ padding: 16, gap: m.gap, paddingBottom: BottomTabInset + 40 }}
+      >
+        {isFuture ? (
+          <Text style={styles.placeholder}>Nothing logged yet — come back later</Text>
+        ) : visibleSlots.length === 0 ? (
+          <Text style={styles.placeholder}>Nothing logged yet</Text>
+        ) : (
+          visibleSlots.map((slot) => {
+            const entry = entryMap[slot];
+            if (entry) {
+              return (
+                <EntryCard
+                  key={slot}
+                  entry={entry}
+                  onPress={() => openSheet(slot, entry)}
+                />
+              );
+            }
+            return (
+              <Pressable
+                key={slot}
+                onPress={() => openSheet(slot)}
+                style={[cardStyle(theme), styles.emptySlot]}
+              >
+                <View style={[styles.plusCircle, { backgroundColor: C.surfaceHi }]}>
+                  <Icon name="plus" size={20} color={theme.accent} />
+                </View>
+                <View style={{ gap: 3 }}>
+                  <Text style={styles.emptyTime}>{slotLabel(slot)}</Text>
+                  <Text style={styles.emptyHint}>Nothing logged yet — tap to add</Text>
+                </View>
+              </Pressable>
+            );
+          })
+        )}
       </ScrollView>
 
-      <Pressable onPress={() => setEntrySheet('3:00–4:00 PM')}
-        style={[styles.fab, { backgroundColor: theme.accent }]}>
+      <Pressable
+        onPress={handleFab}
+        style={[styles.fab, { backgroundColor: theme.accent }]}
+      >
         <Icon name="plus" size={28} strokeWidth={2.4} color="#fff" />
       </Pressable>
 
       <NewEntrySheet
-        open={!!entrySheet}
-        onClose={() => setEntrySheet(null)}
-        slot={entrySheet ?? ''}
+        open={sheet.open}
+        onClose={() => setSheet(CLOSED_SHEET)}
+        entryTime={sheet.entryTime}
+        slotLabel={sheet.label}
+        existingEntry={sheet.existingEntry}
+        onSaved={refresh}
       />
     </View>
   );
@@ -65,16 +187,47 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
-  dateNav: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingBottom: 14 },
+  dateNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+  },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   dateStr: { flex: 1, textAlign: 'center', fontSize: 19, fontWeight: '700', color: C.onSurface },
   pill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   pillTxt: { fontSize: 12.5, fontWeight: '700' },
   scroll: { flex: 1 },
-  emptySlot: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.outline, backgroundColor: 'transparent' },
-  plusCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  emptySlot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    padding: 14,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: C.outline,
+    backgroundColor: 'transparent',
+  },
+  plusCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   emptyTime: { fontSize: 14, fontWeight: '700', color: C.onSurface },
   emptyHint: { fontSize: 13, color: C.onFaint },
-  fab: { position: 'absolute', right: 18, bottom: 18, width: 60, height: 60,
-    borderRadius: 20, alignItems: 'center', justifyContent: 'center', elevation: 8 },
+  placeholder: { fontSize: 14, color: C.onFaint, textAlign: 'center', marginTop: 40 },
+  fab: {
+    position: 'absolute',
+    right: 18,
+    bottom: 18,
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 8,
+  },
 });
