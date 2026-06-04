@@ -6,6 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { ThemeContext } from '@/hooks/use-theme';
 import { CategoryProvider } from '@/db/CategoryContext';
+import { EntryProvider } from '@/db/EntryContext';
 import { Theme, C, DEFAULT_ACCENT } from '@/constants/theme';
 import { Icon, IconName } from '@/components/Icon';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -77,7 +78,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeContext.Provider value={theme}>
           <CategoryProvider>
-            <AppShell />
+            <EntryProvider>
+              <AppShell />
+            </EntryProvider>
           </CategoryProvider>
         </ThemeContext.Provider>
       </SafeAreaProvider>
