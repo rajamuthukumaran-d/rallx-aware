@@ -4,16 +4,17 @@ import { Sheet } from '@/components/Sheet';
 import { CategoryChip } from '@/components/CategoryChip';
 import { ProdDots } from '@/components/ProdDots';
 import { RatioBar } from '@/components/RatioBar';
-import { DAY_ENTRIES, CATEGORIES, getCatMap } from '@/data/mock-data';
+import { DAY_ENTRIES, getCatMap } from '@/data/mock-data';
+import { useCategories } from '@/db/CategoryContext';
 import { C, cardStyle } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-
-const CAT = getCatMap(CATEGORIES);
 
 interface Props { open: boolean; onClose: () => void; day: number | null; avg: number | null; }
 
 export function DayDetailSheet({ open, onClose, day, avg }: Props) {
   const theme = useTheme();
+  const { cats } = useCategories();
+  const CAT = getCatMap(cats);
   if (day === null) return null;
   const productive = (avg ?? 0) > 3;
 

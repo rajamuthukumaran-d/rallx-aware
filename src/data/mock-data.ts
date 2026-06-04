@@ -1,9 +1,4 @@
-export interface Category {
-  id: string;
-  emoji: string;
-  label: string;
-  color: string;
-}
+import type { Category } from '@/db/schema';
 
 export interface Activity {
   cat: string;
@@ -25,15 +20,6 @@ export interface DayEntry {
   note: string;
   acts: Activity[];
 }
-
-export const CATEGORIES: Category[] = [
-  { id: 'deep',   emoji: '💻', label: 'Deep Work',     color: '#5B8DEF' },
-  { id: 'meet',   emoji: '🧑‍🤝‍🧑', label: 'Meetings',      color: '#C77DFF' },
-  { id: 'email',  emoji: '📧', label: 'Email & Admin', color: '#F2A65A' },
-  { id: 'review', emoji: '🔍', label: 'Code Review',   color: '#3DD6C4' },
-  { id: 'learn',  emoji: '📚', label: 'Learning',      color: '#F45B8B' },
-  { id: 'break',  emoji: '☕', label: 'Break',          color: '#9AA0AA' },
-];
 
 export const CAT_PALETTE = [
   '#5B8DEF','#C77DFF','#F2A65A','#3DD6C4','#F45B8B','#E8B84B','#7C9EFF','#52C77A','#FF8A65',

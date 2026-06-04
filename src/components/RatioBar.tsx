@@ -1,18 +1,19 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Activity, getCatMap, CATEGORIES } from '@/data/mock-data';
+import { Activity } from '@/data/mock-data';
+import type { Category } from '@/db/schema';
 import { C } from '@/constants/theme';
 
-const CAT = getCatMap(CATEGORIES);
+type CatMap = Record<string, Category>;
 
 interface RatioBarProps {
   acts: Activity[];
-  cats?: ReturnType<typeof getCatMap>;
+  cats?: CatMap;
   height?: number;
   radius?: number;
 }
 
-export function RatioBar({ acts, cats = CAT, height = 22, radius = 8 }: RatioBarProps) {
+export function RatioBar({ acts, cats = {}, height = 22, radius = 8 }: RatioBarProps) {
   return (
     <View style={[styles.bar, { height, borderRadius: radius }]}>
       {acts.map((a, i) => {

@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { ThemeContext } from '@/hooks/use-theme';
+import { CategoryProvider } from '@/db/CategoryContext';
 import { Theme, C, DEFAULT_ACCENT } from '@/constants/theme';
 import { Icon, IconName } from '@/components/Icon';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -75,7 +76,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeContext.Provider value={theme}>
-          <AppShell />
+          <CategoryProvider>
+            <AppShell />
+          </CategoryProvider>
         </ThemeContext.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
