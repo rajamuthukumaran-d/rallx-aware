@@ -73,7 +73,15 @@ export function HomeScreen() {
     [entries]
   );
 
-  const slots = useMemo(() => generateSlots(dateISO), [dateISO]);
+  const slots = useMemo(() => {
+    const base = generateSlots(dateISO);
+    const baseSet = new Set(base);
+    const orphans = entries
+      .map((e) => e.entryTime)
+      .filter((t) => !baseSet.has(t))
+      .sort();
+    return [...orphans, ...base];
+  }, [dateISO, entries]);
   const isFuture = dateISO > localDateISO(new Date());
 
   const openSheet = (entryTime: string, existing?: EntryWithActivities) =>
@@ -96,7 +104,7 @@ export function HomeScreen() {
     return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   })();
 
-  const visibleSlots = showEmpty ? slots : slots.filter((s) => entryMap[s]);
+  const visibleSlots = showEmpty ? slots : slots.filter((s) => entryMap[s] !== undefined);
 
   return (
     <View style={styles.container}>
