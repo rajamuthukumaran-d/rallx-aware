@@ -93,16 +93,25 @@ Extremely fast key-value store backed by native memory-mapped files. Used for al
 
 #### Table: `entries`
 
-| Column                | Type    | Constraints                         | Notes                                    |
-| --------------------- | ------- | ----------------------------------- | ---------------------------------------- |
-| `id`                  | INTEGER | PRIMARY KEY AUTOINCREMENT           |                                          |
-| `category_id`         | INTEGER | FK → categories.id                  |                                          |
-| `note`                | TEXT    | NULLABLE                            | Optional free-text note                  |
-| `productivity`        | INTEGER | CHECK(1..5), NOT NULL               | Defaults from category if not overridden |
-| `entry_time`          | TEXT    | NOT NULL                            | ISO-8601, hour slot being logged         |
-| `source`              | TEXT    | DEFAULT "manual"                    | "notification" \| "manual" \| "pomodoro" |
-| `pomodoro_session_id` | INTEGER | FK → pomodoro_sessions.id, NULLABLE | Set when created from Pomodoro prompt    |
-| `created_at`          | TEXT    | NOT NULL                            | Actual creation timestamp                |
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | |
+| `note` | TEXT | NULLABLE | Optional free-text note, max 500 chars |
+| `productivity` | INTEGER | NOT NULL | 1–5 |
+| `entry_time` | TEXT | NOT NULL | Local ISO-8601 at hour boundary e.g. `2026-06-04T09:00:00` (no Z suffix) |
+| `source` | TEXT | DEFAULT `"manual"` | `"manual"` \| `"notification"` \| `"pomodoro"` |
+| `created_at` | TEXT | NOT NULL | Actual creation timestamp (UTC ISO-8601) |
+
+> One entry per hour slot per day is enforced at the application level (not a DB UNIQUE constraint).
+
+#### Table: `entry_activities`
+
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | |
+| `entry_id` | INTEGER | NOT NULL | FK → entries.id |
+| `category_id` | INTEGER | NOT NULL | FK → categories.id |
+| `ratio` | REAL | NOT NULL | 0.0–1.0; all activities for an entry sum to 1.0 |
 
 #### Table: `pomodoro_sessions`
 
