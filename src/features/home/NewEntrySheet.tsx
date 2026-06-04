@@ -1,41 +1,76 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { CategoryChip } from '@/components/CategoryChip';
 import { RatioEditor } from '@/components/RatioEditor';
 import { ProdSlider } from '@/components/ProdSlider';
 import { Icon } from '@/components/Icon';
-import { Activity, getCatMap } from '@/data/mock-data';
+import type { Activity } from '@/data/mock-data';
+import { getCatMap } from '@/data/mock-data';
 import { useCategories } from '@/db/CategoryContext';
+import { useEntryMutations } from '@/db/EntryContext';
+import { getByEntryTime } from '@/db/entryRepository';
+import type { EntryWithActivities } from '@/db/entryRepository';
 import { C } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  slot: string;
+  entryTime: string;
+  slotLabel: string;
+  existingEntry?: EntryWithActivities;
+  onSaved: () => Promise<void>;
 }
 
-export function NewEntrySheet({ open, onClose, slot }: Props) {
+export function NewEntrySheet({
+  open,
+  onClose,
+  entryTime,
+  slotLabel,
+  existingEntry,
+  onSaved,
+}: Props) {
   const theme = useTheme();
-  const { cats } = useCategories();
-  const defaultCatId = cats[0] ? String(cats[0].id) : '';
-  const equalize = (list: Activity[]) => list.map((a) => ({ ...a, ratio: 1 / list.length }));
+  const { cats, defaultCatId } = useCategories();
+  const { addEntry, updateEntry, removeEntry } = useEntryMutations();
 
-  const [acts, setActs] = useState<Activity[]>(
-    defaultCatId ? [{ cat: defaultCatId, ratio: 1 }] : []
-  );
-  const [prod, setProd] = useState(4);
+  const isEdit = !!existingEntry;
+
+  const buildInitActs = (): Activity[] => {
+    if (existingEntry && existingEntry.activities.length > 0) {
+      return existingEntry.activities.map((a) => ({
+        cat: String(a.categoryId),
+        ratio: a.ratio,
+      }));
+    }
+    const fallbackId = defaultCatId ?? cats[0]?.id ?? null;
+    return fallbackId !== null ? [{ cat: String(fallbackId), ratio: 1 }] : [];
+  };
+
+  const buildInitProd = (): number => {
+    if (existingEntry) return existingEntry.productivity;
+    const fallbackId = defaultCatId ?? cats[0]?.id ?? null;
+    const cat = cats.find((c) => c.id === fallbackId);
+    return cat?.defaultProd ?? 3;
+  };
+
+  const [acts, setActs] = useState<Activity[]>([]);
+  const [prod, setProd] = useState(3);
   const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setActs(defaultCatId ? [{ cat: defaultCatId, ratio: 1 }] : []);
-      setProd(4);
-      setNote('');
+      setActs(buildInitActs());
+      setProd(buildInitProd());
+      setNote(existingEntry?.note ?? '');
     }
-  }, [open, defaultCatId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, entryTime]);
+
+  const equalize = (list: Activity[]) =>
+    list.map((a) => ({ ...a, ratio: 1 / list.length }));
 
   const toggleCat = (id: string) => {
     const idx = acts.findIndex((a) => a.cat === id);
@@ -47,6 +82,52 @@ export function NewEntrySheet({ open, onClose, slot }: Props) {
     }
   };
 
+  const handleSave = async () => {
+    if (acts.length === 0 || saving) return;
+    setSaving(true);
+    try {
+      const activities = acts.map((a) => ({
+        categoryId: parseInt(a.cat, 10),
+        ratio: a.ratio,
+      }));
+      if (isEdit) {
+        await updateEntry(existingEntry.id, { note, productivity: prod, activities });
+      } else {
+        const clash = await getByEntryTime(entryTime);
+        if (clash) {
+          await updateEntry(clash.id, { note, productivity: prod, activities });
+        } else {
+          await addEntry({
+            entryTime,
+            note,
+            productivity: prod,
+            source: 'manual',
+            activities,
+          });
+        }
+      }
+      await onSaved();
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = () => {
+    Alert.alert('Delete Entry', 'Remove this entry permanently?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await removeEntry(existingEntry!.id);
+          await onSaved();
+          onClose();
+        },
+      },
+    ]);
+  };
+
   const catMap = getCatMap(cats);
   const multi = acts.length > 1;
 
@@ -55,8 +136,10 @@ export function NewEntrySheet({ open, onClose, slot }: Props) {
       <View style={styles.inner}>
         <View style={styles.header}>
           <View>
-            <Text style={[styles.logging, { color: theme.accent }]}>LOGGING</Text>
-            <Text style={styles.slot}>{slot}</Text>
+            <Text style={[styles.logging, { color: theme.accent }]}>
+              {isEdit ? 'EDITING' : 'LOGGING'}
+            </Text>
+            <Text style={styles.slot}>{slotLabel}</Text>
           </View>
           <Pressable onPress={onClose} style={styles.closeBtn}>
             <Icon name="close" size={22} color={C.onVar} />
@@ -66,14 +149,23 @@ export function NewEntrySheet({ open, onClose, slot }: Props) {
         <View style={styles.section}>
           <View style={styles.labelRow}>
             <Text style={styles.label}>Activities</Text>
-            <Text style={styles.hint}>{multi ? 'Drag dividers to split' : 'Tap more than one to split'}</Text>
+            <Text style={styles.hint}>
+              {multi ? 'Drag dividers to split' : 'Tap more than one to split'}
+            </Text>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}
-            contentContainerStyle={{ gap: 9, paddingHorizontal: 20 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chips}
+            contentContainerStyle={{ gap: 9, paddingHorizontal: 20 }}
+          >
             {cats.map((c) => (
-              <CategoryChip key={c.id} catObj={c}
+              <CategoryChip
+                key={c.id}
+                catObj={c}
                 selected={acts.some((a) => a.cat === String(c.id))}
-                onPress={() => toggleCat(String(c.id))} />
+                onPress={() => toggleCat(String(c.id))}
+              />
             ))}
           </ScrollView>
           {multi && (
@@ -87,23 +179,41 @@ export function NewEntrySheet({ open, onClose, slot }: Props) {
           <View style={styles.labelRow}>
             <Text style={styles.label}>Productivity</Text>
             <Text style={[styles.prodNum, { color: theme.accent }]}>
-              {prod}<Text style={styles.prodOf}> / 5</Text>
+              {prod}
+              <Text style={styles.prodOf}> / 5</Text>
             </Text>
           </View>
           <ProdSlider value={prod} onChange={setProd} accent={theme.accent} />
         </View>
 
-        <Text style={[styles.label, { marginTop: 18, marginBottom: 10 }]}>Note (optional)</Text>
+        <Text style={[styles.label, { marginTop: 18, marginBottom: 10 }]}>
+          Note (optional)
+        </Text>
         <TextInput
-          value={note} onChangeText={setNote} multiline numberOfLines={3}
-          placeholder="What did you work on?" placeholderTextColor={C.onFaint}
+          value={note}
+          onChangeText={setNote}
+          multiline
+          numberOfLines={3}
+          placeholder="What did you work on?"
+          placeholderTextColor={C.onFaint}
           style={[styles.textInput, { borderColor: C.outline }]}
         />
 
-        <Pressable onPress={onClose}
-          style={[styles.saveBtn, { backgroundColor: theme.accent }]}>
-          <Text style={styles.saveTxt}>Save Entry</Text>
+        <Pressable
+          onPress={handleSave}
+          style={[styles.saveBtn, { backgroundColor: saving ? C.surfaceHi : theme.accent }]}
+        >
+          <Text style={styles.saveTxt}>{saving ? 'Saving…' : isEdit ? 'Update Entry' : 'Save Entry'}</Text>
         </Pressable>
+
+        {isEdit && (
+          <Pressable onPress={handleDelete} style={styles.deleteBtn}>
+            <Icon name="trash" size={16} color="#F45B8B" />
+            <Text style={[styles.deleteTxt, { color: '#F45B8B' }]}>
+              Delete entry
+            </Text>
+          </Pressable>
+        )}
       </View>
     </Sheet>
   );
@@ -111,19 +221,46 @@ export function NewEntrySheet({ open, onClose, slot }: Props) {
 
 const styles = StyleSheet.create({
   inner: { paddingHorizontal: 20, paddingBottom: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
   logging: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.5 },
   slot: { fontSize: 21, fontWeight: '800', color: C.onSurface, marginTop: 1 },
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   section: { marginTop: 18 },
-  labelRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
   label: { fontSize: 12.5, fontWeight: '700', color: C.onVar, letterSpacing: 0.2 },
   hint: { fontSize: 11.5, color: C.onFaint, fontWeight: '600' },
   chips: { marginHorizontal: -20 },
   prodNum: { fontSize: 15, fontWeight: '800' },
   prodOf: { fontSize: 13, color: C.onFaint, fontWeight: '600' },
-  textInput: { backgroundColor: C.surfaceLow, borderWidth: 1, borderRadius: 16,
-    padding: 13, color: C.onSurface, fontSize: 14, lineHeight: 20, textAlignVertical: 'top' },
+  textInput: {
+    backgroundColor: C.surfaceLow,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 13,
+    color: C.onSurface,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlignVertical: 'top',
+  },
   saveBtn: { marginTop: 18, paddingVertical: 15, borderRadius: 16, alignItems: 'center' },
   saveTxt: { fontSize: 15.5, fontWeight: '700', color: '#fff' },
+  deleteBtn: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+  },
+  deleteTxt: { fontSize: 13.5, fontWeight: '600' },
 });
