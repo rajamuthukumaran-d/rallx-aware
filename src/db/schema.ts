@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const categories = sqliteTable('categories', {
   id:          integer('id').primaryKey({ autoIncrement: true }),
@@ -11,5 +11,25 @@ export const categories = sqliteTable('categories', {
   createdAt:   text('created_at').notNull(),
 });
 
-export type Category = typeof categories.$inferSelect;
-export type NewCategory = typeof categories.$inferInsert;
+export const entries = sqliteTable('entries', {
+  id:           integer('id').primaryKey({ autoIncrement: true }),
+  note:         text('note'),
+  productivity: integer('productivity').notNull(),
+  entryTime:    text('entry_time').notNull(),
+  source:       text('source').default('manual').notNull(),
+  createdAt:    text('created_at').notNull(),
+});
+
+export const entryActivities = sqliteTable('entry_activities', {
+  id:         integer('id').primaryKey({ autoIncrement: true }),
+  entryId:    integer('entry_id').notNull(),
+  categoryId: integer('category_id').notNull(),
+  ratio:      real('ratio').notNull(),
+});
+
+export type Category     = typeof categories.$inferSelect;
+export type NewCategory  = typeof categories.$inferInsert;
+export type Entry        = typeof entries.$inferSelect;
+export type NewEntry     = typeof entries.$inferInsert;
+export type EntryActivity    = typeof entryActivities.$inferSelect;
+export type NewEntryActivity = typeof entryActivities.$inferInsert;

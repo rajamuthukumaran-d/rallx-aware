@@ -3,7 +3,6 @@ import { drizzle } from 'drizzle-orm/op-sqlite';
 
 const sqlite = open({ name: 'rallx.db' });
 
-// Create categories table synchronously at module load — no migration runner needed for v1
 sqlite.execute(`
   CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -14,6 +13,26 @@ sqlite.execute(`
     is_default INTEGER DEFAULT 0,
     sort_order INTEGER DEFAULT 0,
     created_at TEXT NOT NULL
+  )
+`);
+
+sqlite.execute(`
+  CREATE TABLE IF NOT EXISTS entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    note TEXT,
+    productivity INTEGER NOT NULL,
+    entry_time TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'manual',
+    created_at TEXT NOT NULL
+  )
+`);
+
+sqlite.execute(`
+  CREATE TABLE IF NOT EXISTS entry_activities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entry_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    ratio REAL NOT NULL
   )
 `);
 
