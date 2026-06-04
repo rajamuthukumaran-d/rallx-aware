@@ -37,21 +37,29 @@ export function NewEntrySheet({
 
   const isEdit = !!existingEntry;
 
-  const buildInitActs = (): Activity[] => {
-    if (existingEntry && existingEntry.activities.length > 0) {
-      return existingEntry.activities.map((a) => ({
+  const buildInitActs = (
+    existing: typeof existingEntry,
+    catList: typeof cats,
+    defId: typeof defaultCatId
+  ): Activity[] => {
+    if (existing && existing.activities.length > 0) {
+      return existing.activities.map((a) => ({
         cat: String(a.categoryId),
         ratio: a.ratio,
       }));
     }
-    const fallbackId = defaultCatId ?? cats[0]?.id ?? null;
+    const fallbackId = defId ?? catList[0]?.id ?? null;
     return fallbackId !== null ? [{ cat: String(fallbackId), ratio: 1 }] : [];
   };
 
-  const buildInitProd = (): number => {
-    if (existingEntry) return existingEntry.productivity;
-    const fallbackId = defaultCatId ?? cats[0]?.id ?? null;
-    const cat = cats.find((c) => c.id === fallbackId);
+  const buildInitProd = (
+    existing: typeof existingEntry,
+    catList: typeof cats,
+    defId: typeof defaultCatId
+  ): number => {
+    if (existing) return existing.productivity;
+    const fallbackId = defId ?? catList[0]?.id ?? null;
+    const cat = catList.find((c) => c.id === fallbackId);
     return cat?.defaultProd ?? 3;
   };
 
@@ -62,12 +70,11 @@ export function NewEntrySheet({
 
   useEffect(() => {
     if (open) {
-      setActs(buildInitActs());
-      setProd(buildInitProd());
+      setActs(buildInitActs(existingEntry, cats, defaultCatId));
+      setProd(buildInitProd(existingEntry, cats, defaultCatId));
       setNote(existingEntry?.note ?? '');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, entryTime]);
+  }, [open, entryTime, existingEntry, cats, defaultCatId]);
 
   const equalize = (list: Activity[]) =>
     list.map((a) => ({ ...a, ratio: 1 / list.length }));
@@ -209,7 +216,7 @@ export function NewEntrySheet({
         {isEdit && (
           <Pressable onPress={handleDelete} style={styles.deleteBtn}>
             <Icon name="trash" size={16} color="#F45B8B" />
-            <Text style={[styles.deleteTxt, { color: '#F45B8B' }]}>
+            <Text style={[styles.deleteTxt, { color: C.error }]}>
               Delete entry
             </Text>
           </Pressable>
