@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { EntryCard } from './EntryCard';
 import { NewEntrySheet } from './NewEntrySheet';
 import { useEntries } from '@/hooks/use-entries';
+import { usePreference } from '@/hooks/use-preference';
 import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { EntryWithActivities } from '@/db/entryRepository';
@@ -62,7 +63,8 @@ export function HomeScreen() {
   const theme = useTheme();
   const m = dm(theme.density);
   const [dayOffset, setDayOffset] = useState(0);
-  const [showEmpty, setShowEmpty] = useState(true);
+  const { prefs: slotPrefs, set: setSlotPref } = usePreference(['home-show-empty-slots']);
+  const showEmpty = Boolean(slotPrefs['home-show-empty-slots'] ?? true);
   const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
 
   const dateISO = offsetToDateISO(dayOffset);
@@ -126,7 +128,7 @@ export function HomeScreen() {
         <Pressable onPress={() => setDayOffset((d) => d + 1)} style={styles.iconBtn}>
           <Icon name="chevR" size={22} color={C.onVar} />
         </Pressable>
-        <Pressable onPress={() => setShowEmpty((v) => !v)} style={styles.iconBtn}>
+        <Pressable onPress={() => setSlotPref('home-show-empty-slots', !showEmpty)} style={styles.iconBtn}>
           <Icon
             name={showEmpty ? 'eye' : 'eyeOff'}
             size={20}
