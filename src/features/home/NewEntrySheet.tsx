@@ -39,7 +39,7 @@ export function NewEntrySheet({
 
   const buildInitActs = (
     existing: typeof existingEntry,
-    catList: typeof cats,
+    _catList: typeof cats,
     defId: typeof defaultCatId
   ): Activity[] => {
     if (existing && existing.activities.length > 0) {
@@ -48,8 +48,7 @@ export function NewEntrySheet({
         ratio: a.ratio,
       }));
     }
-    const fallbackId = defId ?? catList[0]?.id ?? null;
-    return fallbackId !== null ? [{ cat: String(fallbackId), ratio: 1 }] : [];
+    return defId !== null ? [{ cat: String(defId), ratio: 1 }] : [];
   };
 
   const buildInitProd = (
@@ -58,8 +57,7 @@ export function NewEntrySheet({
     defId: typeof defaultCatId
   ): number => {
     if (existing) return existing.productivity;
-    const fallbackId = defId ?? catList[0]?.id ?? null;
-    const cat = catList.find((c) => c.id === fallbackId);
+    const cat = catList.find((c) => c.id === defId);
     return cat?.defaultProd ?? 3;
   };
 
@@ -82,7 +80,6 @@ export function NewEntrySheet({
   const toggleCat = (id: string) => {
     const idx = acts.findIndex((a) => a.cat === id);
     if (idx >= 0) {
-      if (acts.length === 1) return;
       setActs(equalize(acts.filter((a) => a.cat !== id)));
     } else {
       setActs(equalize([...acts, { cat: id, ratio: 0 }]));
@@ -208,7 +205,8 @@ export function NewEntrySheet({
 
         <Pressable
           onPress={handleSave}
-          style={[styles.saveBtn, { backgroundColor: saving ? C.surfaceHi : theme.accent }]}
+          disabled={acts.length === 0 || saving}
+          style={[styles.saveBtn, { backgroundColor: acts.length === 0 || saving ? C.surfaceHi : theme.accent }]}
         >
           <Text style={styles.saveTxt}>{saving ? 'Saving…' : isEdit ? 'Update Entry' : 'Save Entry'}</Text>
         </Pressable>
