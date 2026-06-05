@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
@@ -9,6 +9,7 @@ import { usePreference } from '@/hooks/use-preference';
 import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { EntryWithActivities } from '@/db/entryRepository';
+import { DatePickerSheet } from './DatePickerSheet';
 
 function localDateISO(date: Date): string {
   const y = date.getFullYear();
@@ -50,6 +51,17 @@ function currentSlotTime(): string {
   return `${localDateISO(d)}T${String(d.getHours()).padStart(2, '0')}:00:00`;
 }
 
+function daysBetween(from: string, to: string): number {
+  const msPerDay = 86_400_000;
+  const fromMs = Date.UTC(
+    +from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)
+  );
+  const toMs = Date.UTC(
+    +to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10)
+  );
+  return Math.round((toMs - fromMs) / msPerDay);
+}
+
 interface SheetState {
   open: boolean;
   entryTime: string;
@@ -66,6 +78,7 @@ export function HomeScreen() {
   const { prefs: slotPrefs, set: setSlotPref } = usePreference(['home-show-empty-slots']);
   const showEmpty = Boolean(slotPrefs['home-show-empty-slots'] ?? true);
   const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   const dateISO = offsetToDateISO(dayOffset);
   const { entries, refresh } = useEntries(dateISO);
@@ -94,12 +107,6 @@ export function HomeScreen() {
     openSheet(slot, entryMap[slot]);
   };
 
-  const dayLabel =
-    dayOffset === 0 ? 'Today'
-    : dayOffset === -1 ? 'Yesterday'
-    : dayOffset === 1 ? 'Tomorrow'
-    : `${dayOffset > 0 ? '+' : ''}${dayOffset}d`;
-
   const displayDate = (() => {
     const d = new Date();
     d.setDate(d.getDate() + dayOffset);
@@ -113,21 +120,20 @@ export function HomeScreen() {
       <Header title="Aware" subtitle="Daily journal" />
 
       <View style={styles.dateNav}>
-        <Pressable onPress={() => setDayOffset((d) => d - 1)} style={styles.iconBtn}>
-          <Icon name="chevL" size={22} color={C.onVar} />
-        </Pressable>
-        <Text style={styles.dateStr}>{displayDate}</Text>
-        <Pressable
-          onPress={() => setDayOffset(0)}
-          style={[styles.pill, { backgroundColor: dayOffset === 0 ? theme.accent : C.surfaceHi }]}
-        >
-          <Text style={[styles.pillTxt, { color: dayOffset === 0 ? '#fff' : C.onVar }]}>
-            {dayLabel}
-          </Text>
-        </Pressable>
-        <Pressable onPress={() => setDayOffset((d) => d + 1)} style={styles.iconBtn}>
-          <Icon name="chevR" size={22} color={C.onVar} />
-        </Pressable>
+        <View style={styles.dateNavLeft}>
+          <Pressable onPress={() => setDayOffset((d) => d - 1)} style={styles.iconBtn}>
+            <Icon name="chevL" size={22} color={C.onVar} />
+          </Pressable>
+          <Pressable onPress={() => setCalendarOpen(true)} style={styles.datePressable}>
+            <Icon name="cal" size={16} color={dayOffset === 0 ? theme.accent : C.onVar} />
+            <Text style={[styles.dateStr, { color: dayOffset === 0 ? theme.accent : C.onSurface }]}>
+              {displayDate}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => setDayOffset((d) => d + 1)} style={styles.iconBtn}>
+            <Icon name="chevR" size={22} color={C.onVar} />
+          </Pressable>
+        </View>
         <Pressable onPress={() => setSlotPref('home-show-empty-slots', !showEmpty)} style={styles.iconBtn}>
           <Icon
             name={showEmpty ? 'eye' : 'eyeOff'}
@@ -191,6 +197,12 @@ export function HomeScreen() {
         existingEntry={sheet.existingEntry}
         onSaved={refresh}
       />
+      <DatePickerSheet
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        selectedDateISO={dateISO}
+        onSelect={(iso) => setDayOffset(daysBetween(localDateISO(new Date()), iso))}
+      />
     </View>
   );
 }
@@ -200,14 +212,17 @@ const styles = StyleSheet.create({
   dateNav: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'space-between',
     paddingHorizontal: 18,
     paddingBottom: 14,
   },
+  dateNavLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  dateStr: { flex: 1, textAlign: 'center', fontSize: 19, fontWeight: '700', color: C.onSurface },
-  pill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
-  pillTxt: { fontSize: 12.5, fontWeight: '700' },
+  dateStr: { textAlign: 'center', fontSize: 19, fontWeight: '700', color: C.onSurface },
+  datePressable: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   scroll: { flex: 1 },
   emptySlot: {
     flexDirection: 'row',
