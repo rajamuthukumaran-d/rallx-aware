@@ -22,11 +22,15 @@ export function CategoryChip({ catObj: c, size = 'md', selected, onPress }: Cate
         borderColor: selected ? c.color : c.color + '33',
       }]}>
       <Text style={{ fontSize: small ? 13 : 14 }}>{c.icon}</Text>
-      <Text style={[styles.label, {
-        fontSize: small ? 12.5 : 13.5,
-        color: selected ? '#0b0c0f' : c.color,
-      }]}>
-        {c.name}
+      <Text
+        numberOfLines={1}
+        style={[styles.label, {
+          fontSize: small ? 12.5 : 13.5,
+          color: selected ? '#0b0c0f' : c.color,
+          maxWidth: 180,
+        }]}
+      >
+        {c.name.length > 25 ? c.name.slice(0, 25) + '…' : c.name}
       </Text>
     </Wrapper>
   );
