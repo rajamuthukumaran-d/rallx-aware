@@ -7,6 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { CategoryChip } from '@/components/CategoryChip';
 import { ProdDots } from '@/components/ProdDots';
 import { RatioBar } from '@/components/RatioBar';
+import { Icon } from '@/components/Icon';
 import type { EntryWithActivities } from '@/db/entryRepository';
 
 function formatHour(h: number): string {
@@ -23,9 +24,12 @@ function slotLabel(entryTime: string): string {
 interface Props {
   entry: EntryWithActivities;
   onPress?: () => void;
+  onLongPress?: () => void;
+  selected?: boolean;
+  selecting?: boolean;
 }
 
-export function EntryCard({ entry, onPress }: Props) {
+export function EntryCard({ entry, onPress, onLongPress, selected, selecting }: Props) {
   const theme = useTheme();
   const { cats } = useCategories();
   const m = dm(theme.density);
@@ -34,10 +38,26 @@ export function EntryCard({ entry, onPress }: Props) {
   const acts = entry.activities.map((a) => ({ cat: String(a.categoryId), ratio: a.ratio }));
 
   return (
-    <Pressable style={[cardStyle(theme), { padding: m.pad, gap: 10 }]} onPress={onPress}>
+    <Pressable
+      style={[
+        cardStyle(theme),
+        { padding: m.pad, gap: 10 },
+        selected && { borderLeftWidth: 3, borderLeftColor: theme.accent },
+        selecting && !selected && { opacity: 0.5 },
+      ]}
+      onPress={onPress}
+      onLongPress={onLongPress}
+    >
       <View style={styles.row}>
         <Text style={styles.slot}>{slotLabel(entry.entryTime)}</Text>
-        <ProdDots value={entry.productivity} accent={theme.accent} />
+        <View style={styles.rowRight}>
+          {selected && (
+            <View style={[styles.checkCircle, { backgroundColor: theme.accent }]}>
+              <Icon name="check" size={14} strokeWidth={3} color="#fff" />
+            </View>
+          )}
+          <ProdDots value={entry.productivity} accent={theme.accent} />
+        </View>
       </View>
       <View style={styles.chips}>
         {acts.map((a, i) => {
@@ -55,7 +75,15 @@ export function EntryCard({ entry, onPress }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   slot: { fontSize: 12.5, fontWeight: '600', color: C.onVar, letterSpacing: 0.2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   note: { color: C.onSurface, lineHeight: 20 },
+  checkCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

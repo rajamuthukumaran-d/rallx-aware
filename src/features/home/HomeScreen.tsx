@@ -4,6 +4,7 @@ import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { EntryCard } from './EntryCard';
 import { NewEntrySheet } from './NewEntrySheet';
+import { SelectionBar } from './SelectionBar';
 import { useEntries } from '@/hooks/use-entries';
 import { usePreference } from '@/hooks/use-preference';
 import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
@@ -64,6 +65,7 @@ interface SheetState {
   entryTime: string;
   label: string;
   existingEntry?: EntryWithActivities;
+  entryTimes?: string[];
 }
 
 const CLOSED_SHEET: SheetState = { open: false, entryTime: '', label: '' };
@@ -76,6 +78,8 @@ export function HomeScreen() {
   const showEmpty = Boolean(slotPrefs['home-show-empty-slots'] ?? true);
   const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [selectedSlots, setSelectedSlots] = useState<Set<string>>(new Set());
+  const isSelecting = selectedSlots.size > 0;
 
   const dateISO = offsetToDateISO(dayOffset);
   const { entries, refresh } = useEntries(dateISO);
@@ -107,6 +111,26 @@ export function HomeScreen() {
     d.setDate(d.getDate() + dayOffset);
     return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   })();
+
+  const toggleSlot = (slot: string) =>
+    setSelectedSlots((prev) => {
+      const next = new Set(prev);
+      next.has(slot) ? next.delete(slot) : next.add(slot);
+      return next;
+    });
+
+  const clearSelection = () => setSelectedSlots(new Set());
+
+  const openBulkSheet = () => {
+    const times = [...selectedSlots].sort();
+    if (times.length === 0) return;
+    setSheet({
+      open: true,
+      entryTime: times[0] ?? '',
+      label: `${times.length} slot${times.length === 1 ? '' : 's'}`,
+      entryTimes: times,
+    });
+  };
 
   const visibleSlots = showEmpty ? slots : slots.filter((s) => entryMap[s] !== undefined);
 
@@ -152,18 +176,35 @@ export function HomeScreen() {
                 <EntryCard
                   key={slot}
                   entry={entry}
-                  onPress={() => openSheet(slot, entry)}
+                  selected={selectedSlots.has(slot)}
+                  selecting={isSelecting}
+                  onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot, entry))}
+                  onLongPress={() => toggleSlot(slot)}
                 />
               );
             }
             return (
               <Pressable
                 key={slot}
-                onPress={() => openSheet(slot)}
-                style={[cardStyle(theme), styles.emptySlot]}
+                onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot))}
+                onLongPress={() => toggleSlot(slot)}
+                style={[
+                  cardStyle(theme),
+                  styles.emptySlot,
+                  selectedSlots.has(slot) && {
+                    borderColor: theme.accent,
+                    borderWidth: 2,
+                    borderStyle: 'solid',
+                  },
+                  isSelecting && !selectedSlots.has(slot) && { opacity: 0.5 },
+                ]}
               >
                 <View style={[styles.plusCircle, { backgroundColor: C.surfaceHi }]}>
-                  <Icon name="plus" size={20} color={theme.accent} />
+                  {selectedSlots.has(slot) ? (
+                    <Icon name="check" size={20} color={theme.accent} />
+                  ) : (
+                    <Icon name="plus" size={20} color={theme.accent} />
+                  )}
                 </View>
                 <View style={{ gap: 3 }}>
                   <Text style={styles.emptyTime}>{slotLabel(slot)}</Text>
@@ -175,12 +216,21 @@ export function HomeScreen() {
         )}
       </ScrollView>
 
-      <Pressable
-        onPress={handleFab}
-        style={[styles.fab, { backgroundColor: theme.accent }]}
-      >
-        <Icon name="plus" size={28} strokeWidth={2.4} color="#fff" />
-      </Pressable>
+      {!isSelecting && (
+        <Pressable
+          onPress={handleFab}
+          style={[styles.fab, { backgroundColor: theme.accent }]}
+        >
+          <Icon name="plus" size={28} strokeWidth={2.4} color="#fff" />
+        </Pressable>
+      )}
+      {isSelecting && (
+        <SelectionBar
+          count={selectedSlots.size}
+          onCancel={clearSelection}
+          onLog={openBulkSheet}
+        />
+      )}
 
       <NewEntrySheet
         open={sheet.open}
@@ -188,7 +238,11 @@ export function HomeScreen() {
         entryTime={sheet.entryTime}
         slotLabel={sheet.label}
         existingEntry={sheet.existingEntry}
-        onSaved={refresh}
+        entryTimes={sheet.entryTimes}
+        onSaved={async () => {
+          await refresh();
+          clearSelection();
+        }}
       />
       <DatePickerSheet
         open={calendarOpen}

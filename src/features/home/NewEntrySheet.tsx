@@ -24,6 +24,7 @@ interface Props {
   slotLabel: string;
   existingEntry?: EntryWithActivities;
   onSaved: () => Promise<void>;
+  entryTimes?: string[];
 }
 
 export function NewEntrySheet({
@@ -33,6 +34,7 @@ export function NewEntrySheet({
   slotLabel,
   existingEntry,
   onSaved,
+  entryTimes,
 }: Props) {
   const theme = useTheme();
   const { cats, defaultCatId } = useCategories();
@@ -41,6 +43,7 @@ export function NewEntrySheet({
   const isGrid = Boolean(prefs[CAT_LAYOUT_KEY] ?? false);
 
   const isEdit = !!existingEntry;
+  const isBulk = (entryTimes?.length ?? 0) > 0;
 
   const buildInitActs = (
     existing: typeof existingEntry,
@@ -73,11 +76,12 @@ export function NewEntrySheet({
 
   useEffect(() => {
     if (open) {
-      setActs(buildInitActs(existingEntry, cats, defaultCatId));
-      setProd(buildInitProd(existingEntry, cats, defaultCatId));
-      setNote(existingEntry?.note ?? '');
+      const existing = isBulk ? undefined : existingEntry;
+      setActs(buildInitActs(existing, cats, defaultCatId));
+      setProd(buildInitProd(existing, cats, defaultCatId));
+      setNote(existing?.note ?? '');
     }
-  }, [open, entryTime, existingEntry, cats, defaultCatId]);
+  }, [open, entryTime, entryTimes, existingEntry, cats, defaultCatId, isBulk]);
 
   const equalize = (list: Activity[]) =>
     list.map((a) => ({ ...a, ratio: 1 / list.length }));
@@ -99,20 +103,23 @@ export function NewEntrySheet({
         categoryId: parseInt(a.cat, 10),
         ratio: a.ratio,
       }));
-      if (isEdit) {
-        await updateEntry(existingEntry.id, { note, productivity: prod, activities });
+      if (isBulk) {
+        for (const time of entryTimes ?? []) {
+          const clash = await getByEntryTime(time);
+          if (clash) {
+            await updateEntry(clash.id, { note, productivity: prod, activities });
+          } else {
+            await addEntry({ entryTime: time, note, productivity: prod, source: 'manual', activities });
+          }
+        }
+      } else if (isEdit) {
+        await updateEntry(existingEntry!.id, { note, productivity: prod, activities });
       } else {
         const clash = await getByEntryTime(entryTime);
         if (clash) {
           await updateEntry(clash.id, { note, productivity: prod, activities });
         } else {
-          await addEntry({
-            entryTime,
-            note,
-            productivity: prod,
-            source: 'manual',
-            activities,
-          });
+          await addEntry({ entryTime, note, productivity: prod, source: 'manual', activities });
         }
       }
       await onSaved();
@@ -238,10 +245,18 @@ export function NewEntrySheet({
           disabled={acts.length === 0 || saving}
           style={[styles.saveBtn, { backgroundColor: acts.length === 0 || saving ? C.surfaceHi : theme.accent }]}
         >
-          <Text style={styles.saveTxt}>{saving ? 'Saving…' : isEdit ? 'Update Entry' : 'Save Entry'}</Text>
+          <Text style={styles.saveTxt}>
+            {saving
+              ? 'Saving…'
+              : isBulk
+              ? `Save to ${entryTimes!.length} Slot${entryTimes!.length === 1 ? '' : 's'}`
+              : isEdit
+              ? 'Update Entry'
+              : 'Save Entry'}
+          </Text>
         </Pressable>
 
-        {isEdit && (
+        {isEdit && !isBulk && (
           <Pressable onPress={handleDelete} style={styles.deleteBtn}>
             <Icon name="trash" size={16} color="#F45B8B" />
             <Text style={[styles.deleteTxt, { color: C.error }]}>
