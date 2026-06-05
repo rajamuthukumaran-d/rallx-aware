@@ -25,11 +25,8 @@ function offsetToDateISO(offset: number): string {
 }
 
 function generateSlots(dateISO: string): string[] {
-  const today = localDateISO(new Date());
-  if (dateISO > today) return [];
-  const endHour = dateISO === today ? new Date().getHours() : 22;
   const slots: string[] = [];
-  for (let h = 6; h <= endHour; h++) {
+  for (let h = 0; h < 24; h++) {
     slots.push(`${dateISO}T${String(h).padStart(2, '0')}:00:00`);
   }
   return slots;
@@ -97,8 +94,6 @@ export function HomeScreen() {
       .sort();
     return [...orphans, ...base];
   }, [dateISO, entries]);
-  const isFuture = dateISO > localDateISO(new Date());
-
   const openSheet = (entryTime: string, existing?: EntryWithActivities) =>
     setSheet({ open: true, entryTime, label: slotLabel(entryTime), existingEntry: existing });
 
@@ -147,9 +142,7 @@ export function HomeScreen() {
         style={styles.scroll}
         contentContainerStyle={{ padding: 16, gap: m.gap, paddingBottom: BottomTabInset + 40 }}
       >
-        {isFuture ? (
-          <Text style={styles.placeholder}>Nothing logged yet — come back later</Text>
-        ) : visibleSlots.length === 0 ? (
+        {visibleSlots.length === 0 ? (
           <Text style={styles.placeholder}>Nothing logged yet</Text>
         ) : (
           visibleSlots.map((slot) => {
