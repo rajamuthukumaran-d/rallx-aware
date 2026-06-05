@@ -13,6 +13,9 @@ import { getByEntryTime } from '@/db/entryRepository';
 import type { EntryWithActivities } from '@/db/entryRepository';
 import { C } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { usePreference } from '@/hooks/use-preference';
+
+const CAT_LAYOUT_KEY = 'new-activity-cat-layout';
 
 interface Props {
   open: boolean;
@@ -34,6 +37,8 @@ export function NewEntrySheet({
   const theme = useTheme();
   const { cats, defaultCatId } = useCategories();
   const { addEntry, updateEntry, removeEntry } = useEntryMutations();
+  const { prefs, set } = usePreference([CAT_LAYOUT_KEY]);
+  const isGrid = Boolean(prefs[CAT_LAYOUT_KEY] ?? false);
 
   const isEdit = !!existingEntry;
 
@@ -153,25 +158,50 @@ export function NewEntrySheet({
         <View style={styles.section}>
           <View style={styles.labelRow}>
             <Text style={styles.label}>Activities</Text>
-            <Text style={styles.hint}>
-              {multi ? 'Drag dividers to split' : 'Tap more than one to split'}
-            </Text>
+            <View style={styles.labelRight}>
+              <Text style={styles.hint}>
+                {multi ? 'Drag dividers to split' : 'Tap more than one to split'}
+              </Text>
+              <Pressable
+                onPress={() => set(CAT_LAYOUT_KEY, !isGrid)}
+                accessibilityLabel={isGrid ? 'Switch to scroll layout' : 'Switch to grid layout'}
+                style={[
+                  styles.layoutToggle,
+                  { backgroundColor: theme.accent + '22', borderColor: theme.accent + '44' },
+                ]}
+              >
+                <Icon name={isGrid ? 'list' : 'grid'} size={15} color={theme.accent} />
+              </Pressable>
+            </View>
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.chips}
-            contentContainerStyle={{ gap: 9, paddingHorizontal: 20 }}
-          >
-            {cats.map((c) => (
-              <CategoryChip
-                key={c.id}
-                catObj={c}
-                selected={acts.some((a) => a.cat === String(c.id))}
-                onPress={() => toggleCat(String(c.id))}
-              />
-            ))}
-          </ScrollView>
+          {isGrid ? (
+            <View style={styles.chipsGrid}>
+              {cats.map((c) => (
+                <CategoryChip
+                  key={c.id}
+                  catObj={c}
+                  selected={acts.some((a) => a.cat === String(c.id))}
+                  onPress={() => toggleCat(String(c.id))}
+                />
+              ))}
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.chips}
+              contentContainerStyle={{ gap: 9, paddingHorizontal: 20 }}
+            >
+              {cats.map((c) => (
+                <CategoryChip
+                  key={c.id}
+                  catObj={c}
+                  selected={acts.some((a) => a.cat === String(c.id))}
+                  onPress={() => toggleCat(String(c.id))}
+                />
+              ))}
+            </ScrollView>
+          )}
           {multi && (
             <View style={{ marginTop: 16 }}>
               <RatioEditor acts={acts} cats={catMap} onChange={setActs} />
@@ -238,12 +268,30 @@ const styles = StyleSheet.create({
   section: { marginTop: 18 },
   labelRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 10,
   },
   label: { fontSize: 12.5, fontWeight: '700', color: C.onVar, letterSpacing: 0.2 },
   hint: { fontSize: 11.5, color: C.onFaint, fontWeight: '600' },
+  labelRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  layoutToggle: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 9,
+  },
   chips: { marginHorizontal: -20 },
   prodNum: { fontSize: 15, fontWeight: '800' },
   prodOf: { fontSize: 13, color: C.onFaint, fontWeight: '600' },
