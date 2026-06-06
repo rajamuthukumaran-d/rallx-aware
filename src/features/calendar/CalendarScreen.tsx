@@ -3,10 +3,12 @@ import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } fr
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { DayDetailSheet } from './DayDetailSheet';
+import { DatePickerSheet } from '@/features/home/DatePickerSheet';
 import { useCalendarData } from '@/hooks/use-calendar';
 import { C, cardStyle, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { type EntryWithActivities } from '@/db/entryRepository';
+import { localDateISO } from '@/utils/slotUtils';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTH_NAMES = [
@@ -24,10 +26,11 @@ export function CalendarScreen() {
   const CELL_SIZE = Math.floor((screenWidth - 32 - 6 * 7) / 7);
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1; // 1-12
 
-  const { dayData, entriesByDay, loading } = useCalendarData(year, month);
+  const { dayData, entriesByDay } = useCalendarData(year, month);
 
   const [daySheet, setDaySheet] = useState<{ day: number; avg: number; entries: EntryWithActivities[] } | null>(null);
 
@@ -73,8 +76,9 @@ export function CalendarScreen() {
     <View style={styles.container}>
       <Header title="Calendar" subtitle={`${MONTH_NAMES[month - 1]} ${year}`}
         action={
-          <View style={{ flexDirection: 'row', gap: 4 }}>
+          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
             <Pressable style={styles.iconBtn} onPress={prevMonth}><Icon name="chevL" size={22} color={C.onVar} /></Pressable>
+            <Pressable style={styles.iconBtn} onPress={() => setShowDatePicker(true)}><Icon name="cal" size={22} color={C.onVar} /></Pressable>
             <Pressable style={styles.iconBtn} onPress={nextMonth}><Icon name="chevR" size={22} color={C.onVar} /></Pressable>
           </View>
         } />
@@ -135,6 +139,19 @@ export function CalendarScreen() {
         year={year}
         avg={daySheet?.avg ?? null}
         entries={daySheet?.entries ?? []}
+      />
+
+      <DatePickerSheet
+        open={showDatePicker}
+        onClose={() => setShowDatePicker(false)}
+        selectedDateISO={localDateISO(currentDate)}
+        onSelect={(dateISO) => {
+          const parts = dateISO.split('-');
+          const y = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10);
+          const d = parseInt(parts[2], 10);
+          setCurrentDate(new Date(y, m - 1, d));
+        }}
       />
     </View>
   );
