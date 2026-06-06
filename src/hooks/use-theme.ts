@@ -3,6 +3,8 @@ import { Theme, DEFAULT_ACCENT } from '@/constants/theme';
 
 export const ThemeContext = React.createContext<Theme>({
   accent: DEFAULT_ACCENT,
+  colorScheme: 'dark',
+  useSystemAccent: true,
   cardStyle: 'filled',
   density: 'comfortable',
 });

@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
-import { ThemeContext } from '@/hooks/use-theme';
+import { ThemeContext, useTheme } from '@/hooks/use-theme';
 import { CategoryProvider } from '@/db/CategoryContext';
 import { EntryProvider } from '@/db/EntryContext';
-import { Theme, C, DEFAULT_ACCENT } from '@/constants/theme';
+import { Theme, C, DEFAULT_ACCENT, ColorScheme } from '@/constants/theme';
+import { usePreference } from '@/hooks/use-preference';
 import { Icon, IconName } from '@/components/Icon';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
 
 const TABS: { name: string; icon: IconName; label: string }[] = [
   { name: 'index',    icon: 'home',     label: 'Home' },
@@ -20,6 +21,8 @@ const TABS: { name: string; icon: IconName; label: string }[] = [
 ];
 
 function NavBar({ state, navigation }: BottomTabBarProps) {
+  const theme = useTheme();
+
   return (
     <View style={navStyles.bar}>
       {TABS.map((tab, i) => {
@@ -27,7 +30,7 @@ function NavBar({ state, navigation }: BottomTabBarProps) {
         return (
           <Pressable key={tab.name} style={navStyles.tab}
             onPress={() => navigation.navigate(tab.name)}>
-            <View style={[navStyles.pill, on && { backgroundColor: DEFAULT_ACCENT + '33' }]}>
+            <View style={[navStyles.pill, on && { backgroundColor: theme.accent + '33' }]}>
               <Icon name={tab.icon} size={23} color={on ? '#fff' : C.onVar} strokeWidth={on ? 2.3 : 2} />
             </View>
             <Text style={[navStyles.label, { color: on ? C.onSurface : C.onVar, fontWeight: on ? '700' : '500' }]}>
@@ -69,7 +72,19 @@ function AppShell() {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
-  const [theme] = useState<Theme>({ accent: DEFAULT_ACCENT, cardStyle: 'filled', density: 'comfortable' });
+  const { prefs } = usePreference(['theme_accent', 'theme_colorScheme', 'theme_systemAccent']);
+  
+  const themeAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
+  const colorScheme = (prefs['theme_colorScheme'] as ColorScheme) ?? 'dark';
+  const useSystemAccent = (prefs['theme_systemAccent'] as boolean) ?? true;
+
+  const theme: Theme = { 
+    accent: themeAccent, 
+    colorScheme, 
+    useSystemAccent, 
+    cardStyle: 'filled', 
+    density: 'comfortable' 
+  };
 
   if (!fontsLoaded) return null;
 

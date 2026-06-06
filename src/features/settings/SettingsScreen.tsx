@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native';
 import { Header } from '@/components/Header';
 import { Toggle } from '@/components/Toggle';
 import { Icon } from '@/components/Icon';
 import { CategoryManageSheet } from './CategoryManageSheet';
 import { DefaultCategorySheet } from './DefaultCategorySheet';
 import { ReminderSheet, ReminderValue } from './ReminderSheet';
+import { ThemeSheet } from './ThemeSheet';
+import { AccentSheet } from './AccentSheet';
 import { useCategories } from '@/db/CategoryContext';
-import { C, cardStyle, BottomTabInset } from '@/constants/theme';
+import { C, cardStyle, BottomTabInset, ColorScheme } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { usePreference } from '@/hooks/use-preference';
 
 export function SettingsScreen() {
   const theme = useTheme();
@@ -18,6 +21,15 @@ export function SettingsScreen() {
   const [catSheet, setCatSheet] = useState(false);
   const [defaultCatSheet, setDefaultCatSheet] = useState(false);
   const [reminderSheet, setReminderSheet] = useState(false);
+  const [themeSheet, setThemeSheet] = useState(false);
+  const [accentSheet, setAccentSheet] = useState(false);
+
+  const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent']);
+  
+  const themeLabel = (prefs['theme_colorScheme'] as string) ?? 'dark';
+  const themeLabelCapitalized = themeLabel.charAt(0).toUpperCase() + themeLabel.slice(1);
+  const currentAccent = (prefs['theme_accent'] as string) ?? theme.accent;
+  const useSystemAccent = (prefs['theme_systemAccent'] as boolean) ?? true;
 
   const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
   const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? 'None';
@@ -58,10 +70,22 @@ export function SettingsScreen() {
         </Pressable>
 
         <SectionLabel accent={theme.accent}>Appearance</SectionLabel>
-        <View style={[cardStyle(theme), styles.row]}>
-          <RowText label="Theme" sub="Dark" />
+        <Pressable onPress={() => setThemeSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Theme" sub={themeLabelCapitalized} />
           <Icon name="chevR" size={20} color={C.onFaint} />
-        </View>
+        </Pressable>
+
+        <Pressable onPress={() => !(useSystemAccent && Platform.OS === 'android') && setAccentSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Accent Color" sub={useSystemAccent && Platform.OS === 'android' ? 'Disabled by System Accent' : 'Custom'} dim={useSystemAccent && Platform.OS === 'android'} />
+          <View style={[styles.accentDot, { backgroundColor: currentAccent }, useSystemAccent && Platform.OS === 'android' && { opacity: 0.45 }]} />
+        </Pressable>
+
+        {Platform.OS === 'android' && (
+          <View style={[cardStyle(theme), styles.row]}>
+            <RowText label="Match System Colors" sub="Use Android material you accent" />
+            <Toggle on={useSystemAccent} accent={theme.accent} onPress={() => set('theme_systemAccent', !useSystemAccent)} />
+          </View>
+        )}
         <View style={[cardStyle(theme), styles.row]}>
           <RowText label="Week starts on" sub="Monday" />
           <Icon name="chevR" size={20} color={C.onFaint} />
@@ -78,6 +102,10 @@ export function SettingsScreen() {
       <DefaultCategorySheet open={defaultCatSheet} onClose={() => setDefaultCatSheet(false)} />
       <ReminderSheet open={reminderSheet} onClose={() => setReminderSheet(false)}
         value={reminder} onApply={setReminder} />
+      <ThemeSheet open={themeSheet} onClose={() => setThemeSheet(false)}
+        value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'dark'} onSelect={(v) => set('theme_colorScheme', v)} />
+      <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}
+        value={currentAccent} onSelect={(v) => set('theme_accent', v)} />
     </View>
   );
 }
@@ -106,4 +134,5 @@ const styles = StyleSheet.create({
   rowBtn: { width: '100%' },
   rowLabel: { fontSize: 14.5, fontWeight: '600', color: C.onSurface },
   rowSub: { fontSize: 12.5, color: C.onVar, marginTop: 1 },
+  accentDot: { width: 16, height: 16, borderRadius: 8, marginRight: 4 },
 });

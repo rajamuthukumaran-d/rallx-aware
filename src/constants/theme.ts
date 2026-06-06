@@ -25,8 +25,12 @@ export const DEFAULT_ACCENT = '#1A56DB';
 export type CardStyle = 'filled' | 'outlined' | 'elevated';
 export type Density = 'comfortable' | 'compact';
 
+export type ColorScheme = 'dark' | 'light' | 'system' | 'black';
+
 export interface Theme {
   accent: string;
+  colorScheme: ColorScheme;
+  useSystemAccent: boolean;
   cardStyle: CardStyle;
   density: Density;
 }
