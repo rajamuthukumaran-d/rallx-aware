@@ -16,6 +16,7 @@ export const C = {
   greenDim:   '#123a30',
   red:        '#E02424',
   redDim:     '#3d1a1c',
+  error:      '#F45B8B',
 } as const;
 
 export const ACCENTS = ['#1A56DB', '#6D5BD0', '#0E8A8A', '#C2255C'] as const;
