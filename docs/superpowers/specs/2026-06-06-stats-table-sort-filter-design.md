@@ -131,8 +131,14 @@ All new logic lives inside `StatsScreen.tsx` — no new files needed at this sta
 
 ---
 
+## Persistence
+
+- **Sort state persists** across navigation using `react-native-mmkv` (key: `stats-sort-state`). The stored value is `{ col, dir }`. On mount, the stored sort is restored.
+- Filter state resets when leaving the Stats tab (not persisted).
+
+---
+
 ## Out of Scope
 
-- Persisting sort/filter state across navigation (resets when leaving Stats tab).
 - % column independent filter.
 - Sorting the donut or summary cards.
