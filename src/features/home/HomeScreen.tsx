@@ -7,8 +7,8 @@ import { NewEntrySheet } from './NewEntrySheet';
 import { SelectionBar } from './SelectionBar';
 import { useEntries } from '@/hooks/use-entries';
 import { usePreference } from '@/hooks/use-preference';
-import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle, dm, BottomTabInset } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 import type { EntryWithActivities } from '@/db/entryRepository';
 import { DatePickerSheet } from './DatePickerSheet';
 import { localDateISO, slotLabel } from '@/utils/slotUtils';
@@ -56,6 +56,7 @@ interface SheetState {
 const CLOSED_SHEET: SheetState = { open: false, entryTime: '', label: '' };
 
 export function HomeScreen() {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const m = dm(theme.density);
   const [dayOffset, setDayOffset] = useState(0);
@@ -122,31 +123,29 @@ export function HomeScreen() {
   return (
     <View style={styles.container}>
       <Header title="Aware" subtitle="Daily journal" />
-
       <View style={styles.dateNav}>
         <View style={styles.dateNavLeft}>
           <Pressable onPress={() => setDayOffset((d) => d - 1)} style={styles.iconBtn}>
-            <Icon name="chevL" size={22} color={C.onVar} />
+            <Icon name="chevL" size={22} color={theme.colors.onVar} />
           </Pressable>
           <Pressable onPress={() => setCalendarOpen(true)} style={styles.datePressable}>
-            <Icon name="cal" size={16} color={dayOffset === 0 ? theme.accent : C.onVar} />
-            <Text style={[styles.dateStr, { color: dayOffset === 0 ? theme.accent : C.onSurface }]}>
+            <Icon name="cal" size={16} color={dayOffset === 0 ? theme.accent : theme.colors.onVar} />
+            <Text style={[styles.dateStr, { color: dayOffset === 0 ? theme.accent : theme.colors.onSurface }]}>
               {displayDate}
             </Text>
           </Pressable>
           <Pressable onPress={() => setDayOffset((d) => d + 1)} style={styles.iconBtn}>
-            <Icon name="chevR" size={22} color={C.onVar} />
+            <Icon name="chevR" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
         <Pressable onPress={() => setSlotPref('home-show-empty-slots', !showEmpty)} style={styles.iconBtn}>
           <Icon
             name={showEmpty ? 'eye' : 'eyeOff'}
             size={20}
-            color={showEmpty ? theme.accent : C.onVar}
+            color={showEmpty ? theme.accent : theme.colors.onVar}
           />
         </Pressable>
       </View>
-
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{ padding: 16, gap: m.gap, paddingBottom: BottomTabInset + 40 }}
@@ -186,7 +185,7 @@ export function HomeScreen() {
                   isSelecting && !selectedSlots.has(slot) && { opacity: 0.5 },
                 ]}
               >
-                <View style={[styles.plusCircle, { backgroundColor: C.surfaceHi }]}>
+                <View style={[styles.plusCircle, { backgroundColor: theme.colors.surfaceHi }]}>
                   {selectedSlots.has(slot) ? (
                     <Icon name="check" size={20} color={theme.accent} />
                   ) : (
@@ -202,7 +201,6 @@ export function HomeScreen() {
           })
         )}
       </ScrollView>
-
       {!isSelecting && (
         <Pressable
           onPress={handleFab}
@@ -218,7 +216,6 @@ export function HomeScreen() {
           onLog={openBulkSheet}
         />
       )}
-
       <NewEntrySheet
         open={sheet.open}
         onClose={() => setSheet(CLOSED_SHEET)}
@@ -241,7 +238,7 @@ export function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   dateNav: {
     flexDirection: 'row',

@@ -7,12 +7,13 @@ import { RatioBar } from '@/components/RatioBar';
 import { useCategories } from '@/db/CategoryContext';
 import { type Category } from '@/db/schema';
 import { type EntryWithActivities } from '@/db/entryRepository';
-import { C, cardStyle } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 
 interface Props { open: boolean; onClose: () => void; day: number | null; month: number; year: number; avg: number | null; entries: EntryWithActivities[]; }
 
 export function DayDetailSheet({ open, onClose, day, month, year, avg, entries }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats } = useCategories();
   const CAT: Record<string, Category> = Object.fromEntries(cats.map(c => [String(c.id), c]));
@@ -27,9 +28,9 @@ export function DayDetailSheet({ open, onClose, day, month, year, avg, entries }
             <Text style={styles.dateLabel}>{new Date(year, month - 1, day || 1).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Text>
             <Text style={styles.count}>{entries.length} entries logged</Text>
           </View>
-          <View style={[styles.avgBadge, { backgroundColor: productive ? C.greenDim : C.redDim }]}>
-            <View style={[styles.dot, { backgroundColor: productive ? C.green : C.red }]} />
-            <Text style={[styles.avgTxt, { color: productive ? C.green : C.red }]}>
+          <View style={[styles.avgBadge, { backgroundColor: productive ? theme.colors.greenDim : theme.colors.redDim }]}>
+            <View style={[styles.dot, { backgroundColor: productive ? theme.colors.green : theme.colors.red }]} />
+            <Text style={[styles.avgTxt, { color: productive ? theme.colors.green : theme.colors.red }]}>
               Avg {avg?.toFixed(1) ?? '—'}
             </Text>
           </View>
@@ -61,7 +62,7 @@ export function DayDetailSheet({ open, onClose, day, month, year, avg, entries }
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   dateLabel: { fontSize: 11.5, fontWeight: '700', color: C.onFaint, textTransform: 'uppercase', letterSpacing: 0.5 },
   count: { fontSize: 21, fontWeight: '800', color: C.onSurface, marginTop: 2 },

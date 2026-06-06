@@ -5,10 +5,11 @@ import { Icon, IconName } from '@/components/Icon';
 import { ProgressRing } from '@/components/ProgressRing';
 import { PomoSettingsSheet } from './PomoSettingsSheet';
 import { usePomodoro } from './use-pomodoro';
-import { C, cardStyle, BottomTabInset } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle, BottomTabInset } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 
 export function PomodoroScreen() {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const timer = usePomodoro();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -17,21 +18,20 @@ export function PomodoroScreen() {
   const ss = String(secondsLeft % 60).padStart(2, '0');
   const progress = 1 - secondsLeft / total;
   const isBreak = phase === 'break';
-  const ringColor = isBreak ? C.green : theme.accent;
+  const ringColor = isBreak ? theme.colors.green : theme.accent;
 
   return (
     <View style={styles.container}>
       <Header title="Pomodoro"
         action={
           <Pressable onPress={() => setSettingsOpen(true)} style={styles.iconBtn}>
-            <Icon name="settings" size={22} color={C.onVar} />
+            <Icon name="settings" size={22} color={theme.colors.onVar} />
           </Pressable>
         } />
-
       <View style={styles.body}>
-        <View style={[styles.phasePill, { backgroundColor: isBreak ? C.greenDim : theme.accent + '22' }]}>
-          <View style={[styles.pulseDot, { backgroundColor: isBreak ? C.green : theme.accent }]} />
-          <Text style={[styles.phaseText, { color: isBreak ? C.green : theme.accent }]}>
+        <View style={[styles.phasePill, { backgroundColor: isBreak ? theme.colors.greenDim : theme.accent + '22' }]}>
+          <View style={[styles.pulseDot, { backgroundColor: isBreak ? theme.colors.green : theme.accent }]} />
+          <Text style={[styles.phaseText, { color: isBreak ? theme.colors.green : theme.accent }]}>
             {isBreak ? 'Break' : 'Work Session'} — Cycle {cycle} of {totalCycles}
           </Text>
         </View>
@@ -50,7 +50,6 @@ export function PomodoroScreen() {
           <RoundBtn icon="stop" label="Stop" onPress={stop} />
         </View>
       </View>
-
       <View style={{ paddingHorizontal: 16, paddingBottom: BottomTabInset + 24 }}>
         <View style={[cardStyle(theme), styles.configCard]}>
           <View style={[styles.configIcon, { backgroundColor: theme.accent + '1f' }]}>
@@ -61,11 +60,10 @@ export function PomodoroScreen() {
             <Text style={styles.configVal}>{timer.config.work} min work · {timer.config.brk} min break</Text>
           </View>
           <Pressable onPress={() => setSettingsOpen(true)} style={styles.iconBtn}>
-            <Icon name="edit" size={20} color={C.onVar} />
+            <Icon name="edit" size={20} color={theme.colors.onVar} />
           </Pressable>
         </View>
       </View>
-
       <PomoSettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)}
         config={timer.config} onApply={timer.apply} />
     </View>
@@ -73,17 +71,19 @@ export function PomodoroScreen() {
 }
 
 function RoundBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
   return (
     <Pressable onPress={onPress} style={styles.roundBtn}>
       <View style={styles.roundBtnCircle}>
-        <Icon name={icon} size={22} color={C.onSurface} />
+        <Icon name={icon} size={22} color={theme.colors.onSurface} />
       </View>
       <Text style={styles.roundBtnLabel}>{label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 30 },

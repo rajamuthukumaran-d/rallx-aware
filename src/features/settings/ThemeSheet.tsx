@@ -1,8 +1,8 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
-import { C, cardStyle, ColorScheme } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle, ColorScheme } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 
 interface Props {
   open: boolean;
@@ -19,6 +19,7 @@ const THEMES: { id: ColorScheme; label: string }[] = [
 ];
 
 export function ThemeSheet({ open, onClose, value, onSelect }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
 
   const handleSelect = (id: ColorScheme) => {
@@ -32,7 +33,7 @@ export function ThemeSheet({ open, onClose, value, onSelect }: Props) {
         <View style={styles.header}>
           <Text style={styles.title}>Theme</Text>
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
+            <Icon name="close" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
 
@@ -53,7 +54,7 @@ export function ThemeSheet({ open, onClose, value, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginRight: -10 },

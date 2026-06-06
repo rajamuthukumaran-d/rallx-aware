@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { getCatMap } from '@/data/mock-data';
 import { useCategories } from '@/db/CategoryContext';
-import { C, cardStyle, dm } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle, dm } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 import { CategoryChip } from '@/components/CategoryChip';
 import { ProdDots } from '@/components/ProdDots';
 import { RatioBar } from '@/components/RatioBar';
@@ -20,6 +20,7 @@ interface Props {
 }
 
 export function EntryCard({ entry, onPress, onLongPress, selected, selecting }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats } = useCategories();
   const m = dm(theme.density);
@@ -63,7 +64,7 @@ export function EntryCard({ entry, onPress, onLongPress, selected, selecting }: 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   slot: { fontSize: 12.5, fontWeight: '600', color: C.onVar, letterSpacing: 0.2 },

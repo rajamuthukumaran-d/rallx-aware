@@ -1,6 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { C } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import { useTheme, useStyles } from "@/hooks/use-theme";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 interface Props {
@@ -10,11 +9,12 @@ interface Props {
 }
 
 export function SelectionBar({ count, onCancel, onLog }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   return (
-    <View style={[styles.bar, { bottom: 12, backgroundColor: C.surface }]}>
+    <View style={[styles.bar, { bottom: 12, backgroundColor: theme.colors.surface }]}>
       <Pressable onPress={onCancel} style={styles.iconBtn}>
-        <Icon name="close" size={22} color={C.onVar} />
+        <Icon name="close" size={22} color={theme.colors.onVar} />
       </Pressable>
       <Text style={styles.label}>
         {count} slot{count === 1 ? "" : "s"} selected
@@ -29,7 +29,7 @@ export function SelectionBar({ count, onCancel, onLog }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   bar: {
     position: "absolute",
     left: 16,

@@ -3,11 +3,11 @@ import { Sheet } from "@/components/Sheet";
 import { CategoryDetailSheet } from "./CategoryDetailSheet";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
-import { BottomTabInset, C, cardStyle } from "@/constants/theme";
+import { BottomTabInset, cardStyle, Theme } from "@/constants/theme";
 import { getCatMap } from "@/data/mock-data";
 import { useCategories } from "@/db/CategoryContext";
 import { useStats } from "@/hooks/use-stats";
-import { useTheme } from "@/hooks/use-theme";
+import { useTheme, useStyles } from "@/hooks/use-theme";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { storage } from "@/storage";
 import {
@@ -40,6 +40,7 @@ const EMPTY_FILTER: FilterState = {
 };
 
 export function StatsScreen() {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats } = useCategories();
   const CAT = useMemo(() => getCatMap(cats), [cats]);
@@ -162,7 +163,7 @@ export function StatsScreen() {
                   ]}
                 >
                   <Text
-                    style={[styles.toggleTxt, { color: on ? "#fff" : C.onVar }]}
+                    style={[styles.toggleTxt, { color: on ? "#fff" : theme.colors.onVar }]}
                   >
                     {labels[k]}
                   </Text>
@@ -233,12 +234,12 @@ export function StatsScreen() {
                       <Icon
                         name={delta >= 0 ? "chevU" : "chevD"}
                         size={14}
-                        color={delta >= 0 ? C.green : C.red}
+                        color={delta >= 0 ? theme.colors.green : theme.colors.red}
                       />
                       <Text
                         style={[
                           styles.deltaNum,
-                          { color: delta >= 0 ? C.green : C.red },
+                          { color: delta >= 0 ? theme.colors.green : theme.colors.red },
                         ]}
                       >
                         {Math.abs(delta).toFixed(1)}
@@ -321,7 +322,7 @@ export function StatsScreen() {
                           <Icon
                             name="filter"
                             size={14}
-                            color={hasActiveFilter ? theme.accent : C.onVar}
+                            color={hasActiveFilter ? theme.accent : theme.colors.onVar}
                           />
                           {hasActiveFilter && (
                             <View style={[styles.filterBadge, { backgroundColor: theme.accent }]} />
@@ -364,7 +365,7 @@ export function StatsScreen() {
                   <Text
                     style={[
                       styles.tableNum,
-                      { fontWeight: "700", color: d.avg > 3 ? C.green : C.red },
+                      { fontWeight: "700", color: d.avg > 3 ? theme.colors.green : theme.colors.red },
                     ]}
                   >
                     {d.avg.toFixed(1)}
@@ -408,8 +409,9 @@ function FilterSheet({
   filter: FilterState;
   onApply: (f: FilterState) => void;
   CAT: Record<string, { name: string; color: string; icon: string }>;
-  theme: { accent: string };
+  theme: Theme;
 }) {
+  const fsStyles = useStyles(createFsStyles);
   const [draft, setDraft] = useState<FilterState>(filter);
   const [catSearch, setCatSearch] = useState('');
 
@@ -448,7 +450,6 @@ function FilterSheet({
           <Text style={[fsStyles.reset, { color: theme.accent }]}>Reset</Text>
         </Pressable>
       </View>
-
       <View style={fsStyles.body}>
         <Text style={fsStyles.sectionTitle}>Hours</Text>
         <View style={fsStyles.rangeRow}>
@@ -458,7 +459,7 @@ function FilterSheet({
             value={draft.minHours}
             onChangeText={v => setDraft(d => ({ ...d, minHours: v }))}
             placeholder="—"
-            placeholderTextColor={C.onFaint}
+            placeholderTextColor={theme.colors.onFaint}
           />
           <Text style={fsStyles.rangeSep}>to</Text>
           <TextInput
@@ -467,7 +468,7 @@ function FilterSheet({
             value={draft.maxHours}
             onChangeText={v => setDraft(d => ({ ...d, maxHours: v }))}
             placeholder="—"
-            placeholderTextColor={C.onFaint}
+            placeholderTextColor={theme.colors.onFaint}
           />
         </View>
 
@@ -479,7 +480,7 @@ function FilterSheet({
             value={draft.minAvg}
             onChangeText={v => setDraft(d => ({ ...d, minAvg: v }))}
             placeholder="—"
-            placeholderTextColor={C.onFaint}
+            placeholderTextColor={theme.colors.onFaint}
           />
           <Text style={fsStyles.rangeSep}>to</Text>
           <TextInput
@@ -488,7 +489,7 @@ function FilterSheet({
             value={draft.maxAvg}
             onChangeText={v => setDraft(d => ({ ...d, maxAvg: v }))}
             placeholder="—"
-            placeholderTextColor={C.onFaint}
+            placeholderTextColor={theme.colors.onFaint}
           />
         </View>
 
@@ -498,7 +499,7 @@ function FilterSheet({
           value={catSearch}
           onChangeText={setCatSearch}
           placeholder="🔍  Search categories..."
-          placeholderTextColor={C.onFaint}
+          placeholderTextColor={theme.colors.onFaint}
         />
         {catOptions.length > 0 && (
           <View style={fsStyles.dropdown}>
@@ -537,7 +538,6 @@ function FilterSheet({
           </View>
         )}
       </View>
-
       <Pressable
         style={[fsStyles.applyBtn, { backgroundColor: theme.accent }, rangeError && { opacity: 0.4 }]}
         onPress={() => { if (!rangeError) { onApply(draft); onClose(); } }}
@@ -549,7 +549,7 @@ function FilterSheet({
   );
 }
 
-const fsStyles = StyleSheet.create({
+const createFsStyles = (C: any) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -636,7 +636,7 @@ const fsStyles = StyleSheet.create({
   applyLabel: { fontSize: 15, fontWeight: '700', color: '#fff' },
 });
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   stickyHeader: {
     backgroundColor: C.bg,

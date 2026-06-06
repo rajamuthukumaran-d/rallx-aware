@@ -3,7 +3,6 @@ import { Icon } from "@/components/Icon";
 import { ProdSlider } from "@/components/ProdSlider";
 import { RatioEditor } from "@/components/RatioEditor";
 import { Sheet } from "@/components/Sheet";
-import { C } from "@/constants/theme";
 import type { Activity } from "@/data/mock-data";
 import { getCatMap } from "@/data/mock-data";
 import { useCategories } from "@/db/CategoryContext";
@@ -11,7 +10,7 @@ import { useEntryMutations } from "@/db/EntryContext";
 import type { EntryWithActivities } from "@/db/entryRepository";
 import { getByEntryTime } from "@/db/entryRepository";
 import { usePreference } from "@/hooks/use-preference";
-import { useTheme } from "@/hooks/use-theme";
+import { useTheme, useStyles } from "@/hooks/use-theme";
 import { useState } from "react";
 import {
   Alert,
@@ -67,6 +66,7 @@ export function NewEntrySheet({
   onSaved,
   entryTimes,
 }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats, defaultCatId } = useCategories();
   const { addEntry, updateEntry, removeEntry } = useEntryMutations();
@@ -198,7 +198,7 @@ export function NewEntrySheet({
             <Text style={styles.slot}>{slotLabel}</Text>
           </View>
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
+            <Icon name="close" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
 
@@ -287,8 +287,8 @@ export function NewEntrySheet({
           multiline
           numberOfLines={3}
           placeholder="What did you work on?"
-          placeholderTextColor={C.onFaint}
-          style={[styles.textInput, { borderColor: C.outline }]}
+          placeholderTextColor={theme.colors.onFaint}
+          style={[styles.textInput, { borderColor: theme.colors.outline }]}
         />
 
         <Pressable
@@ -298,7 +298,7 @@ export function NewEntrySheet({
             styles.saveBtn,
             {
               backgroundColor:
-                acts.length === 0 || saving ? C.surfaceHi : theme.accent,
+                acts.length === 0 || saving ? theme.colors.surfaceHi : theme.accent,
             },
           ]}
         >
@@ -316,7 +316,7 @@ export function NewEntrySheet({
         {isEdit && !isBulk && (
           <Pressable onPress={handleDelete} style={styles.deleteBtn}>
             <Icon name="trash" size={16} color="#F45B8B" />
-            <Text style={[styles.deleteTxt, { color: C.error }]}>
+            <Text style={[styles.deleteTxt, { color: theme.colors.error }]}>
               Delete entry
             </Text>
           </Pressable>
@@ -326,7 +326,7 @@ export function NewEntrySheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   inner: { paddingHorizontal: 20, paddingBottom: 24 },
   header: {
     flexDirection: "row",

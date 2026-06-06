@@ -1,7 +1,8 @@
+import { useTheme, useStyles } from "@/hooks/use-theme";
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
-import { C, ACCENTS } from '@/constants/theme';
+import { ACCENTS } from '@/constants/theme';
 
 interface Props {
   open: boolean;
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export function AccentSheet({ open, onClose, value, onSelect }: Props) {
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
   const handleSelect = (accent: string) => {
     onSelect(accent);
     onClose();
@@ -22,7 +25,7 @@ export function AccentSheet({ open, onClose, value, onSelect }: Props) {
         <View style={styles.header}>
           <Text style={styles.title}>Accent Color</Text>
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
+            <Icon name="close" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
 
@@ -34,7 +37,7 @@ export function AccentSheet({ open, onClose, value, onSelect }: Props) {
                 style={[
                   styles.colorBtn,
                   { backgroundColor: acc },
-                  selected && { borderWidth: 3, borderColor: C.onSurface }
+                  selected && { borderWidth: 3, borderColor: theme.colors.onSurface }
                 ]}>
                 {selected && <Icon name="check" size={22} color="#fff" strokeWidth={3} />}
               </Pressable>
@@ -46,7 +49,7 @@ export function AccentSheet({ open, onClose, value, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginRight: -10 },

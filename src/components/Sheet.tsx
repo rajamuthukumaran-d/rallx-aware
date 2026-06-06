@@ -1,10 +1,10 @@
+import { useStyles } from "@/hooks/use-theme";
 import React, { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Animated, {
   useSharedValue, useAnimatedStyle,
   withTiming, runOnJS, Easing,
 } from 'react-native-reanimated';
-import { C } from '@/constants/theme';
 
 interface SheetProps {
   open: boolean;
@@ -14,6 +14,7 @@ interface SheetProps {
 }
 
 export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
+  const styles = useStyles(createStyles);
   const [mounted, setMounted] = useState(open);
   const translateY = useSharedValue(900);
   const opacity = useSharedValue(0);
@@ -63,7 +64,7 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {
     position: 'absolute', bottom: 0, left: 0, right: 0,

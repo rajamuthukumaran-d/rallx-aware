@@ -1,6 +1,6 @@
-import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
-import { C } from '@/constants/theme';
+import { useStyles } from "@/hooks/use-theme";
+import React from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
 
 interface HeaderProps {
   title: string;
@@ -9,6 +9,7 @@ interface HeaderProps {
 }
 
 export function Header({ title, subtitle, action }: HeaderProps) {
+  const styles = useStyles(createStyles);
   return (
     <View style={styles.row}>
       <View>
@@ -20,11 +21,26 @@ export function Header({ title, subtitle, action }: HeaderProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 18, paddingTop: Platform.OS === 'ios' ? 0 : 10, paddingBottom: 8,
-  },
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, color: C.onSurface },
-  subtitle: { fontSize: 12.5, color: C.onVar, fontWeight: '500', marginTop: 1 },
-});
+const createStyles = (C: any) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 18,
+      paddingTop: Platform.OS === "ios" ? 0 : 10,
+      paddingBottom: 8,
+    },
+    title: {
+      fontSize: 26,
+      fontWeight: "800",
+      letterSpacing: -0.5,
+      color: C.onSurface,
+    },
+    subtitle: {
+      fontSize: 12.5,
+      color: C.onVar,
+      fontWeight: "500",
+      marginTop: 1,
+    },
+  });
