@@ -17,6 +17,7 @@ export type ThemeColors = {
   red: string;
   redDim: string;
   error: string;
+  backdrop: string;
 };
 
 export const darkColors: ThemeColors = {
@@ -36,6 +37,7 @@ export const darkColors: ThemeColors = {
   red:        '#E02424',
   redDim:     '#3d1a1c',
   error:      '#F45B8B',
+  backdrop:   'rgba(0, 0, 0, 0.55)',
 };
 
 export const blackColors: ThemeColors = {
@@ -55,6 +57,7 @@ export const blackColors: ThemeColors = {
   red:        '#E02424',
   redDim:     '#3d1a1c',
   error:      '#F45B8B',
+  backdrop:   'rgba(50, 50, 50, 0.5)',
 };
 
 export const lightColors: ThemeColors = {
@@ -74,6 +77,7 @@ export const lightColors: ThemeColors = {
   red:        '#b91c1c',
   redDim:     '#fee2e2',
   error:      '#e11d48',
+  backdrop:   'rgba(0, 0, 0, 0.55)',
 };
 
 export const ACCENTS = ['#1A56DB', '#6D5BD0', '#0E8A8A', '#C2255C'] as const;

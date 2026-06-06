@@ -1,10 +1,13 @@
 import { useStyles } from "@/hooks/use-theme";
-import React, { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
-  useSharedValue, useAnimatedStyle,
-  withTiming, runOnJS, Easing,
-} from 'react-native-reanimated';
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 interface SheetProps {
   open: boolean;
@@ -34,7 +37,10 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   useEffect(() => {
     if (open) {
       // eslint-disable-next-line react-hooks/immutability
-      translateY.value = withTiming(0, { duration: 320, easing: Easing.out(Easing.cubic) });
+      translateY.value = withTiming(0, {
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+      });
       // eslint-disable-next-line react-hooks/immutability
       opacity.value = withTiming(1, { duration: 200 });
     } else {
@@ -43,14 +49,16 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
         if (done) runOnJS(setMounted)(false);
       });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   if (!mounted) return null;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <Animated.View style={[StyleSheet.absoluteFill, backdropStyle, styles.backdrop]} />
+      <Animated.View
+        style={[StyleSheet.absoluteFill, backdropStyle, styles.backdrop]}
+      />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       <Animated.View style={[styles.sheet, sheetStyle, { maxHeight: maxH }]}>
         <Pressable>
@@ -64,18 +72,32 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
-  backdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
-  sheet: {
-    position: 'absolute', bottom: 0, left: 0, right: 0,
-    backgroundColor: C.surface,
-    borderTopLeftRadius: 28, borderTopRightRadius: 28,
-    paddingTop: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.5, shadowRadius: 40, elevation: 24,
-  },
-  handle: {
-    width: 36, height: 4, borderRadius: 999,
-    backgroundColor: C.outline, alignSelf: 'center', marginBottom: 6,
-  },
-});
+const createStyles = (C: any) =>
+  StyleSheet.create({
+    backdrop: { backgroundColor: C.backdrop },
+    sheet: {
+      position: "absolute",
+      bottom: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: C.surface,
+      // borderTopWidth: 1,
+      // borderColor: C.outlineDim,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      paddingTop: 10,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: -8 },
+      shadowOpacity: 0.5,
+      shadowRadius: 40,
+      elevation: 24,
+    },
+    handle: {
+      width: 36,
+      height: 4,
+      borderRadius: 999,
+      backgroundColor: C.outline,
+      alignSelf: "center",
+      marginBottom: 6,
+    },
+  });
