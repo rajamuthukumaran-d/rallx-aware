@@ -1,5 +1,6 @@
 import { Donut } from "@/components/Donut";
 import { Sheet } from "@/components/Sheet";
+import { CategoryDetailSheet } from "./CategoryDetailSheet";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { BottomTabInset, C, cardStyle } from "@/constants/theme";
@@ -50,6 +51,7 @@ export function StatsScreen() {
   });
   const [filter, setFilter] = useState<FilterState>(EMPTY_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
 
   const handleSortPress = useCallback((col: SortState['col']) => {
     setSort(prev => {
@@ -322,7 +324,7 @@ export function StatsScreen() {
                 })}
               </View>
               {displayData.map((d, i) => (
-                <View
+                <Pressable
                   key={d.cat}
                   style={[
                     styles.tableRow,
@@ -331,6 +333,7 @@ export function StatsScreen() {
                         i % 2 ? "transparent" : "rgba(255,255,255,0.025)",
                     },
                   ]}
+                  onPress={() => setSelectedCatId(d.cat)}
                 >
                   <View style={styles.catCell}>
                     <View
@@ -357,13 +360,20 @@ export function StatsScreen() {
                   >
                     {d.avg.toFixed(1)}
                   </Text>
-                </View>
+                </Pressable>
               ))}
             </View>
           </>
         )}
         </View>
       </ScrollView>
+      <CategoryDetailSheet
+        open={selectedCatId !== null}
+        onClose={() => setSelectedCatId(null)}
+        catId={selectedCatId}
+        range={range}
+        CAT={CAT}
+      />
       <FilterSheet
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
