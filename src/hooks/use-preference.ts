@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { storage } from '@/storage';
 
 type PrefValue = boolean | string | number;
@@ -22,9 +22,25 @@ function readKeys(keys: string[]): Record<string, PrefValue | undefined> {
 }
 
 export function usePreference(keys?: string[]) {
+  const keysRef = useRef(keys);
+
+  useEffect(() => {
+    keysRef.current = keys;
+  });
+
   const [prefs, setPrefs] = useState<Record<string, PrefValue | undefined>>(
     () => (keys ? readKeys(keys) : readKeys(storage.getAllKeys()))
   );
+
+  useEffect(() => {
+    const subscription = storage.addOnValueChangedListener((changedKey) => {
+      const k = keysRef.current;
+      if (k === undefined || k.includes(changedKey)) {
+        setPrefs((prev) => ({ ...prev, [changedKey]: readValue(changedKey) }));
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   const set = (key: string, value: PrefValue) => {
     storage.set(key, JSON.stringify(value));

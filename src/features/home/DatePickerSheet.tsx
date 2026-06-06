@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { C } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { localDateISO } from './slotUtils';
 
 interface DatePickerSheetProps {
   open: boolean;
@@ -20,13 +21,6 @@ const DAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const START_YEAR = 2020;
 const PICKER_ROW_HEIGHT = 48;
 
-function localDateISO(date: Date): string {
-  const y = date.getFullYear();
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${mo}-${d}`;
-}
-
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }
@@ -36,6 +30,15 @@ function firstWeekdayOf(year: number, month: number): number {
 }
 
 type PickerMode = null | 'month' | 'year';
+type ViewState = { year: number; month: number; pickerMode: PickerMode };
+
+function parseView(dateISO: string): ViewState {
+  return {
+    year: parseInt(dateISO.slice(0, 4), 10),
+    month: parseInt(dateISO.slice(5, 7), 10) - 1,
+    pickerMode: null,
+  };
+}
 
 export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: DatePickerSheetProps) {
   const theme = useTheme();
@@ -48,30 +51,28 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
     [todayYear],
   );
 
-  const [viewYear, setViewYear] = useState(parseInt(selectedDateISO.slice(0, 4), 10));
-  const [viewMonth, setViewMonth] = useState(parseInt(selectedDateISO.slice(5, 7), 10) - 1);
-  const [pickerMode, setPickerMode] = useState<PickerMode>(null);
+  const [view, setView] = useState<ViewState>(() => parseView(selectedDateISO));
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setView(parseView(selectedDateISO));
+  }
+  const { year: viewYear, month: viewMonth, pickerMode } = view;
   const yearScrollRef = useRef<ScrollView>(null);
 
   const atFutureLimit = viewYear > todayYear ||
     (viewYear === todayYear && viewMonth >= todayMonth);
 
-  useEffect(() => {
-    if (open) {
-      setViewYear(parseInt(selectedDateISO.slice(0, 4), 10));
-      setViewMonth(parseInt(selectedDateISO.slice(5, 7), 10) - 1);
-      setPickerMode(null);
-    }
-  }, [open, selectedDateISO]);
-
   function prevMonth() {
-    if (viewMonth === 0) { setViewYear(y => y - 1); setViewMonth(11); }
-    else setViewMonth(m => m - 1);
+    setView(v => v.month === 0
+      ? { ...v, year: v.year - 1, month: 11 }
+      : { ...v, month: v.month - 1 });
   }
 
   function nextMonth() {
-    if (viewMonth === 11) { setViewYear(y => y + 1); setViewMonth(0); }
-    else setViewMonth(m => m + 1);
+    setView(v => v.month === 11
+      ? { ...v, year: v.year + 1, month: 0 }
+      : { ...v, month: v.month + 1 });
   }
 
   const totalDays = daysInMonth(viewYear, viewMonth);
@@ -99,7 +100,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
 
         <View style={styles.monthYearGroup}>
           <Pressable
-            onPress={() => setPickerMode(m => m === 'month' ? null : 'month')}
+            onPress={() => setView(v => ({ ...v, pickerMode: v.pickerMode === 'month' ? null : 'month' }))}
             style={styles.pickerLabelBtn}
           >
             <Text style={[styles.monthLabel, pickerMode === 'month' && { color: theme.accent }]}>
@@ -108,7 +109,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
             <Icon name="chevD" size={14} color={pickerMode === 'month' ? theme.accent : C.onVar} />
           </Pressable>
           <Pressable
-            onPress={() => setPickerMode(m => m === 'year' ? null : 'year')}
+            onPress={() => setView(v => ({ ...v, pickerMode: v.pickerMode === 'year' ? null : 'year' }))}
             style={styles.pickerLabelBtn}
           >
             <Text style={[styles.monthLabel, pickerMode === 'year' && { color: theme.accent }]}>
@@ -189,7 +190,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
                 key={name}
                 style={[styles.pickerRow, isSelected && { backgroundColor: theme.accent }]}
                 disabled={isDisabled}
-                onPress={() => { setViewMonth(idx); setPickerMode(null); }}
+                onPress={() => setView(v => ({ ...v, month: idx, pickerMode: null }))}
               >
                 <Text style={[
                   styles.pickerRowText,
@@ -224,7 +225,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
               <Pressable
                 key={String(year)}
                 style={[styles.pickerRow, isSelected && { backgroundColor: theme.accent }]}
-                onPress={() => { setViewYear(year); setPickerMode(null); }}
+                onPress={() => setView(v => ({ ...v, year, pickerMode: null }))}
               >
                 <Text style={[styles.pickerRowText, isSelected && styles.pickerRowTextSelected]}>
                   {year}
@@ -239,9 +240,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
       <Pressable
         style={[styles.todayBtn, { backgroundColor: theme.accent }]}
         onPress={() => {
-          setPickerMode(null);
-          setViewYear(todayYear);
-          setViewMonth(todayMonth);
+          setView({ year: todayYear, month: todayMonth, pickerMode: null });
           onSelect(todayISO);
           onClose();
         }}

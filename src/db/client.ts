@@ -1,7 +1,7 @@
 import { open } from '@op-engineering/op-sqlite';
 import { drizzle } from 'drizzle-orm/op-sqlite';
 
-const sqlite = open({ name: 'rallx.db' });
+export const sqlite = open({ name: 'rallx.db' });
 
 sqlite.execute(`
   CREATE TABLE IF NOT EXISTS categories (

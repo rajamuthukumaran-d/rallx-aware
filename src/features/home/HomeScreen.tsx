@@ -11,13 +11,7 @@ import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { EntryWithActivities } from '@/db/entryRepository';
 import { DatePickerSheet } from './DatePickerSheet';
-
-function localDateISO(date: Date): string {
-  const y = date.getFullYear();
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${mo}-${d}`;
-}
+import { localDateISO, slotLabel } from './slotUtils';
 
 function offsetToDateISO(offset: number): string {
   const d = new Date();
@@ -26,22 +20,13 @@ function offsetToDateISO(offset: number): string {
 }
 
 function generateSlots(dateISO: string): string[] {
+  const todayISO = localDateISO(new Date());
+  if (dateISO > todayISO) return [];
   const slots: string[] = [];
   for (let h = 0; h < 24; h++) {
     slots.push(`${dateISO}T${String(h).padStart(2, '0')}:00:00`);
   }
   return slots;
-}
-
-function formatHour(h: number): string {
-  const ampm = h < 12 ? 'AM' : 'PM';
-  const display = h === 0 ? 12 : h > 12 ? h - 12 : h;
-  return `${display}:00 ${ampm}`;
-}
-
-function slotLabel(entryTime: string): string {
-  const h = parseInt(entryTime.slice(11, 13), 10);
-  return `${formatHour(h)}–${formatHour(h + 1)}`;
 }
 
 function currentSlotTime(): string {
@@ -115,7 +100,7 @@ export function HomeScreen() {
   const toggleSlot = (slot: string) =>
     setSelectedSlots((prev) => {
       const next = new Set(prev);
-      next.has(slot) ? next.delete(slot) : next.add(slot);
+      if (next.has(slot)) { next.delete(slot); } else { next.add(slot); }
       return next;
     });
 
@@ -167,7 +152,9 @@ export function HomeScreen() {
         contentContainerStyle={{ padding: 16, gap: m.gap, paddingBottom: BottomTabInset + 40 }}
       >
         {visibleSlots.length === 0 ? (
-          <Text style={styles.placeholder}>Nothing logged yet</Text>
+          <Text style={styles.placeholder}>
+            {dayOffset > 0 ? 'Nothing to log yet — come back later' : 'Nothing logged yet'}
+          </Text>
         ) : (
           visibleSlots.map((slot) => {
             const entry = entryMap[slot];

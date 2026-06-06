@@ -1,21 +1,52 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
-import { Sheet } from '@/components/Sheet';
-import { CategoryChip } from '@/components/CategoryChip';
-import { RatioEditor } from '@/components/RatioEditor';
-import { ProdSlider } from '@/components/ProdSlider';
-import { Icon } from '@/components/Icon';
-import type { Activity } from '@/data/mock-data';
-import { getCatMap } from '@/data/mock-data';
-import { useCategories } from '@/db/CategoryContext';
-import { useEntryMutations } from '@/db/EntryContext';
-import { getByEntryTime } from '@/db/entryRepository';
-import type { EntryWithActivities } from '@/db/entryRepository';
-import { C } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { usePreference } from '@/hooks/use-preference';
+import { CategoryChip } from "@/components/CategoryChip";
+import { Icon } from "@/components/Icon";
+import { ProdSlider } from "@/components/ProdSlider";
+import { RatioEditor } from "@/components/RatioEditor";
+import { Sheet } from "@/components/Sheet";
+import { C } from "@/constants/theme";
+import type { Activity } from "@/data/mock-data";
+import { getCatMap } from "@/data/mock-data";
+import { useCategories } from "@/db/CategoryContext";
+import { useEntryMutations } from "@/db/EntryContext";
+import type { EntryWithActivities } from "@/db/entryRepository";
+import { getByEntryTime } from "@/db/entryRepository";
+import { usePreference } from "@/hooks/use-preference";
+import { useTheme } from "@/hooks/use-theme";
+import { useState } from "react";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
-const CAT_LAYOUT_KEY = 'new-activity-cat-layout';
+const CAT_LAYOUT_KEY = "new-activity-cat-layout";
+
+function buildInitActs(
+  existing: EntryWithActivities | undefined,
+  defId: number | null,
+): Activity[] {
+  if (existing && existing.activities.length > 0) {
+    return existing.activities.map((a) => ({
+      cat: String(a.categoryId),
+      ratio: a.ratio,
+    }));
+  }
+  return defId !== null ? [{ cat: String(defId), ratio: 1 }] : [];
+}
+
+function buildInitProd(
+  existing: EntryWithActivities | undefined,
+  cats: { id: number; defaultProd?: number | null }[],
+  defId: number | null,
+): number {
+  if (existing) return existing.productivity;
+  const cat = cats.find((c) => c.id === defId);
+  return cat?.defaultProd ?? 3;
+}
 
 interface Props {
   open: boolean;
@@ -45,43 +76,31 @@ export function NewEntrySheet({
   const isEdit = !!existingEntry;
   const isBulk = (entryTimes?.length ?? 0) > 0;
 
-  const buildInitActs = (
-    existing: typeof existingEntry,
-    _catList: typeof cats,
-    defId: typeof defaultCatId
-  ): Activity[] => {
-    if (existing && existing.activities.length > 0) {
-      return existing.activities.map((a) => ({
-        cat: String(a.categoryId),
-        ratio: a.ratio,
-      }));
-    }
-    return defId !== null ? [{ cat: String(defId), ratio: 1 }] : [];
-  };
-
-  const buildInitProd = (
-    existing: typeof existingEntry,
-    catList: typeof cats,
-    defId: typeof defaultCatId
-  ): number => {
-    if (existing) return existing.productivity;
-    const cat = catList.find((c) => c.id === defId);
-    return cat?.defaultProd ?? 3;
-  };
-
-  const [acts, setActs] = useState<Activity[]>([]);
-  const [prod, setProd] = useState(3);
-  const [note, setNote] = useState('');
+  const [form, setForm] = useState({
+    acts: [] as Activity[],
+    prod: 3,
+    note: "",
+  });
+  const acts = form.acts;
+  const prod = form.prod;
+  const note = form.note;
+  const setActs = (acts: Activity[]) => setForm((f) => ({ ...f, acts }));
+  const setProd = (prod: number) => setForm((f) => ({ ...f, prod }));
+  const setNote = (note: string) => setForm((f) => ({ ...f, note }));
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
     if (open) {
       const existing = isBulk ? undefined : existingEntry;
-      setActs(buildInitActs(existing, cats, defaultCatId));
-      setProd(buildInitProd(existing, cats, defaultCatId));
-      setNote(existing?.note ?? '');
+      setForm({
+        acts: buildInitActs(existing, defaultCatId),
+        prod: buildInitProd(existing, cats, defaultCatId),
+        note: existing?.note ?? "",
+      });
     }
-  }, [open, entryTime, entryTimes, existingEntry, cats, defaultCatId, isBulk]);
+  }
 
   const equalize = (list: Activity[]) =>
     list.map((a) => ({ ...a, ratio: 1 / list.length }));
@@ -89,6 +108,7 @@ export function NewEntrySheet({
   const toggleCat = (id: string) => {
     const idx = acts.findIndex((a) => a.cat === id);
     if (idx >= 0) {
+      if (acts.length === 1) return;
       setActs(equalize(acts.filter((a) => a.cat !== id)));
     } else {
       setActs(equalize([...acts, { cat: id, ratio: 0 }]));
@@ -107,19 +127,39 @@ export function NewEntrySheet({
         for (const time of entryTimes ?? []) {
           const clash = await getByEntryTime(time);
           if (clash) {
-            await updateEntry(clash.id, { note, productivity: prod, activities });
+            await updateEntry(clash.id, {
+              note,
+              productivity: prod,
+              activities,
+            });
           } else {
-            await addEntry({ entryTime: time, note, productivity: prod, source: 'manual', activities });
+            await addEntry({
+              entryTime: time,
+              note,
+              productivity: prod,
+              source: "manual",
+              activities,
+            });
           }
         }
       } else if (isEdit) {
-        await updateEntry(existingEntry!.id, { note, productivity: prod, activities });
+        await updateEntry(existingEntry!.id, {
+          note,
+          productivity: prod,
+          activities,
+        });
       } else {
         const clash = await getByEntryTime(entryTime);
         if (clash) {
           await updateEntry(clash.id, { note, productivity: prod, activities });
         } else {
-          await addEntry({ entryTime, note, productivity: prod, source: 'manual', activities });
+          await addEntry({
+            entryTime,
+            note,
+            productivity: prod,
+            source: "manual",
+            activities,
+          });
         }
       }
       await onSaved();
@@ -130,11 +170,11 @@ export function NewEntrySheet({
   };
 
   const handleDelete = () => {
-    Alert.alert('Delete Entry', 'Remove this entry permanently?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert("Delete Entry", "Remove this entry permanently?", [
+      { text: "Cancel", style: "cancel" },
       {
-        text: 'Delete',
-        style: 'destructive',
+        text: "Delete",
+        style: "destructive",
         onPress: async () => {
           await removeEntry(existingEntry!.id);
           await onSaved();
@@ -153,7 +193,7 @@ export function NewEntrySheet({
         <View style={styles.header}>
           <View>
             <Text style={[styles.logging, { color: theme.accent }]}>
-              {isEdit ? 'EDITING' : 'LOGGING'}
+              {isEdit ? "EDITING" : "LOGGING"}
             </Text>
             <Text style={styles.slot}>{slotLabel}</Text>
           </View>
@@ -167,17 +207,28 @@ export function NewEntrySheet({
             <Text style={styles.label}>Activities</Text>
             <View style={styles.labelRight}>
               <Text style={styles.hint}>
-                {multi ? 'Drag dividers to split' : 'Tap more than one to split'}
+                {multi
+                  ? "Drag dividers to split"
+                  : "Tap more than one to split"}
               </Text>
               <Pressable
                 onPress={() => set(CAT_LAYOUT_KEY, !isGrid)}
-                accessibilityLabel={isGrid ? 'Switch to scroll layout' : 'Switch to grid layout'}
+                accessibilityLabel={
+                  isGrid ? "Switch to scroll layout" : "Switch to grid layout"
+                }
                 style={[
                   styles.layoutToggle,
-                  { backgroundColor: theme.accent + '22', borderColor: theme.accent + '44' },
+                  {
+                    backgroundColor: theme.accent + "22",
+                    borderColor: theme.accent + "44",
+                  },
                 ]}
               >
-                <Icon name={isGrid ? 'list' : 'grid'} size={15} color={theme.accent} />
+                <Icon
+                  name={isGrid ? "list" : "grid"}
+                  size={15}
+                  color={theme.accent}
+                />
               </Pressable>
             </View>
           </View>
@@ -243,16 +294,22 @@ export function NewEntrySheet({
         <Pressable
           onPress={handleSave}
           disabled={acts.length === 0 || saving}
-          style={[styles.saveBtn, { backgroundColor: acts.length === 0 || saving ? C.surfaceHi : theme.accent }]}
+          style={[
+            styles.saveBtn,
+            {
+              backgroundColor:
+                acts.length === 0 || saving ? C.surfaceHi : theme.accent,
+            },
+          ]}
         >
           <Text style={styles.saveTxt}>
             {saving
-              ? 'Saving…'
+              ? "Saving…"
               : isBulk
-              ? `Save to ${entryTimes!.length} Slot${entryTimes!.length === 1 ? '' : 's'}`
-              : isEdit
-              ? 'Update Entry'
-              : 'Save Entry'}
+                ? `Save to ${entryTimes!.length} Slot${entryTimes!.length === 1 ? "" : "s"}`
+                : isEdit
+                  ? "Update Entry"
+                  : "Save Entry"}
           </Text>
         </Pressable>
 
@@ -272,26 +329,36 @@ export function NewEntrySheet({
 const styles = StyleSheet.create({
   inner: { paddingHorizontal: 20, paddingBottom: 24 },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 4,
   },
-  logging: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.5 },
-  slot: { fontSize: 21, fontWeight: '800', color: C.onSurface, marginTop: 1 },
-  closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  logging: { fontSize: 11.5, fontWeight: "700", letterSpacing: 0.5 },
+  slot: { fontSize: 21, fontWeight: "800", color: C.onSurface, marginTop: 1 },
+  closeBtn: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   section: { marginTop: 18 },
   labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 10,
   },
-  label: { fontSize: 12.5, fontWeight: '700', color: C.onVar, letterSpacing: 0.2 },
-  hint: { fontSize: 11.5, color: C.onFaint, fontWeight: '600' },
+  label: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: C.onVar,
+    letterSpacing: 0.2,
+  },
+  hint: { fontSize: 11.5, color: C.onFaint, fontWeight: "600" },
   labelRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   layoutToggle: {
@@ -299,17 +366,17 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 7,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   chipsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 9,
   },
   chips: { marginHorizontal: -20 },
-  prodNum: { fontSize: 15, fontWeight: '800' },
-  prodOf: { fontSize: 13, color: C.onFaint, fontWeight: '600' },
+  prodNum: { fontSize: 15, fontWeight: "800" },
+  prodOf: { fontSize: 13, color: C.onFaint, fontWeight: "600" },
   textInput: {
     backgroundColor: C.surfaceLow,
     borderWidth: 1,
@@ -318,17 +385,22 @@ const styles = StyleSheet.create({
     color: C.onSurface,
     fontSize: 14,
     lineHeight: 20,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
-  saveBtn: { marginTop: 18, paddingVertical: 15, borderRadius: 16, alignItems: 'center' },
-  saveTxt: { fontSize: 15.5, fontWeight: '700', color: '#fff' },
+  saveBtn: {
+    marginTop: 18,
+    paddingVertical: 15,
+    borderRadius: 16,
+    alignItems: "center",
+  },
+  saveTxt: { fontSize: 15.5, fontWeight: "700", color: "#fff" },
   deleteBtn: {
     marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     paddingVertical: 10,
   },
-  deleteTxt: { fontSize: 13.5, fontWeight: '600' },
+  deleteTxt: { fontSize: 13.5, fontWeight: "600" },
 });

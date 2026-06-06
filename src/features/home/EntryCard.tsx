@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { getCatMap } from '@/data/mock-data';
 import { useCategories } from '@/db/CategoryContext';
@@ -9,17 +9,7 @@ import { ProdDots } from '@/components/ProdDots';
 import { RatioBar } from '@/components/RatioBar';
 import { Icon } from '@/components/Icon';
 import type { EntryWithActivities } from '@/db/entryRepository';
-
-function formatHour(h: number): string {
-  const ampm = h < 12 ? 'AM' : 'PM';
-  const display = h === 0 ? 12 : h > 12 ? h - 12 : h;
-  return `${display}:00 ${ampm}`;
-}
-
-function slotLabel(entryTime: string): string {
-  const h = parseInt(entryTime.slice(11, 13), 10);
-  return `${formatHour(h)}–${formatHour(h + 1)}`;
-}
+import { slotLabel } from './slotUtils';
 
 interface Props {
   entry: EntryWithActivities;
@@ -33,7 +23,7 @@ export function EntryCard({ entry, onPress, onLongPress, selected, selecting }: 
   const theme = useTheme();
   const { cats } = useCategories();
   const m = dm(theme.density);
-  const CAT = getCatMap(cats);
+  const CAT = useMemo(() => getCatMap(cats), [cats]);
   const multi = entry.activities.length > 1;
   const acts = entry.activities.map((a) => ({ cat: String(a.categoryId), ratio: a.ratio }));
 

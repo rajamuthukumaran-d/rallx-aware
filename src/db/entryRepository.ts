@@ -1,5 +1,5 @@
 import { eq, inArray, like } from 'drizzle-orm';
-import { db } from './client';
+import { db, sqlite } from './client';
 import { entries, entryActivities } from './schema';
 
 export type EntryWithActivities = {
@@ -61,43 +61,56 @@ export async function getByEntryTime(
 
 export async function insert(data: NewEntryInput): Promise<EntryWithActivities> {
   const now = new Date().toISOString();
-  const entryRows = await db
-    .insert(entries)
-    .values({
-      note: data.note,
-      productivity: data.productivity,
-      entryTime: data.entryTime,
-      source: data.source,
-      createdAt: now,
-    })
-    .returning();
-  const entryId = entryRows[0].id;
-  await db.insert(entryActivities).values(
-    data.activities.map((a) => ({
-      entryId,
-      categoryId: a.categoryId,
-      ratio: a.ratio,
-    }))
-  );
-  return (await getByEntryTime(data.entryTime))!;
-}
-
-export async function update(id: number, data: UpdateEntryInput): Promise<void> {
-  const fields: Record<string, unknown> = {};
-  if (data.note !== undefined) fields.note = data.note;
-  if (data.productivity !== undefined) fields.productivity = data.productivity;
-  if (Object.keys(fields).length > 0) {
-    await db.update(entries).set(fields).where(eq(entries.id, id));
-  }
-  if (data.activities !== undefined) {
-    await db.delete(entryActivities).where(eq(entryActivities.entryId, id));
+  sqlite.executeSync('BEGIN');
+  try {
+    const entryRows = await db
+      .insert(entries)
+      .values({
+        note: data.note,
+        productivity: data.productivity,
+        entryTime: data.entryTime,
+        source: data.source,
+        createdAt: now,
+      })
+      .returning();
     await db.insert(entryActivities).values(
       data.activities.map((a) => ({
-        entryId: id,
+        entryId: entryRows[0].id,
         categoryId: a.categoryId,
         ratio: a.ratio,
       }))
     );
+    sqlite.executeSync('COMMIT');
+  } catch (e) {
+    sqlite.executeSync('ROLLBACK');
+    throw e;
+  }
+  return (await getByEntryTime(data.entryTime))!;
+}
+
+export async function update(id: number, data: UpdateEntryInput): Promise<void> {
+  sqlite.executeSync('BEGIN');
+  try {
+    const fields: Record<string, unknown> = {};
+    if (data.note !== undefined) fields.note = data.note;
+    if (data.productivity !== undefined) fields.productivity = data.productivity;
+    if (Object.keys(fields).length > 0) {
+      await db.update(entries).set(fields).where(eq(entries.id, id));
+    }
+    if (data.activities !== undefined) {
+      await db.delete(entryActivities).where(eq(entryActivities.entryId, id));
+      await db.insert(entryActivities).values(
+        data.activities.map((a) => ({
+          entryId: id,
+          categoryId: a.categoryId,
+          ratio: a.ratio,
+        }))
+      );
+    }
+    sqlite.executeSync('COMMIT');
+  } catch (e) {
+    sqlite.executeSync('ROLLBACK');
+    throw e;
   }
 }
 
