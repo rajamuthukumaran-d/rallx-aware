@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { getStatsByRange, getAvgProdByRange } from '@/db/statsRepository';
 
 export type StatsResult = {
@@ -65,6 +66,19 @@ const EMPTY: Omit<StatsResult, 'loading'> = {
 export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
   const [data, setData] = useState<Omit<StatsResult, 'loading'>>(EMPTY);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Re-fetch when the Stats tab is focused (skip initial focus — useEffect handles mount)
+  const isFirstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (isFirstFocus.current) {
+        isFirstFocus.current = false;
+        return;
+      }
+      setRefreshKey((k) => k + 1);
+    }, [])
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +117,7 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [range, refreshKey]);
 
   return { ...data, loading };
 }
