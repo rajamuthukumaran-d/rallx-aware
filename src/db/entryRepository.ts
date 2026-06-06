@@ -22,7 +22,7 @@ export type NewEntryInput = {
 
 export type UpdateEntryInput = Partial<Pick<NewEntryInput, 'note' | 'productivity' | 'activities'>>;
 
-async function attachActivities(
+export async function attachActivities(
   entryRows: (typeof entries.$inferSelect)[]
 ): Promise<EntryWithActivities[]> {
   if (entryRows.length === 0) return [];
@@ -73,6 +73,9 @@ export async function insert(data: NewEntryInput): Promise<EntryWithActivities> 
         createdAt: now,
       })
       .returning();
+    if (data.activities.length === 0) {
+      throw new Error("An entry must have at least one activity");
+    }
     await db.insert(entryActivities).values(
       data.activities.map((a) => ({
         entryId: entryRows[0].id,
@@ -98,6 +101,9 @@ export async function update(id: number, data: UpdateEntryInput): Promise<void> 
       await db.update(entries).set(fields).where(eq(entries.id, id));
     }
     if (data.activities !== undefined) {
+      if (data.activities.length === 0) {
+        throw new Error("An entry must have at least one activity");
+      }
       await db.delete(entryActivities).where(eq(entryActivities.entryId, id));
       await db.insert(entryActivities).values(
         data.activities.map((a) => ({
