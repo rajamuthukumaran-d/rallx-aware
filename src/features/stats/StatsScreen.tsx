@@ -42,7 +42,7 @@ const EMPTY_FILTER: FilterState = {
 export function StatsScreen() {
   const theme = useTheme();
   const { cats } = useCategories();
-  const CAT = getCatMap(cats);
+  const CAT = useMemo(() => getCatMap(cats), [cats]);
   const [range, setRange] = useState<"today" | "week" | "month">("week");
   const [sort, setSort] = useState<SortState>(() => {
     const raw = storage.getString('stats-sort-state');
@@ -82,8 +82,10 @@ export function StatsScreen() {
   const topCatEntry = topCat ? CAT[String(topCat.categoryId)] : null;
 
   const hasActiveFilter =
-    filter.minHours !== '' || filter.maxHours !== '' ||
-    filter.minAvg !== ''   || filter.maxAvg !== ''   ||
+    (filter.minHours !== '' && !isNaN(parseFloat(filter.minHours))) ||
+    (filter.maxHours !== '' && !isNaN(parseFloat(filter.maxHours))) ||
+    (filter.minAvg !== '' && !isNaN(parseFloat(filter.minAvg))) ||
+    (filter.maxAvg !== '' && !isNaN(parseFloat(filter.maxAvg))) ||
     filter.cats.length > 0;
 
   const displayData = useMemo(() => {
@@ -275,37 +277,41 @@ export function StatsScreen() {
                 ).map(({ col, label, flex, right }) => {
                   const active = sort.col === col;
                   return (
-                    <Pressable
+                    <View
                       key={col}
                       style={[
                         styles.tableHeadCell,
                         { flex },
                         right && { justifyContent: 'flex-end' },
                       ]}
-                      onPress={() => handleSortPress(col)}
                     >
-                      {right && active && (
-                        <Icon
-                          name={sort.dir === 'asc' ? 'chevU' : 'chevD'}
-                          size={11}
-                          color={theme.accent}
-                        />
-                      )}
-                      <Text
-                        style={[
-                          styles.tableHead,
-                          active && { color: theme.accent },
-                        ]}
+                      <Pressable
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 1 }}
+                        onPress={() => handleSortPress(col)}
                       >
-                        {label}
-                      </Text>
-                      {!right && active && (
-                        <Icon
-                          name={sort.dir === 'asc' ? 'chevU' : 'chevD'}
-                          size={11}
-                          color={theme.accent}
-                        />
-                      )}
+                        {right && active && (
+                          <Icon
+                            name={sort.dir === 'asc' ? 'chevU' : 'chevD'}
+                            size={11}
+                            color={theme.accent}
+                          />
+                        )}
+                        <Text
+                          style={[
+                            styles.tableHead,
+                            active && { color: theme.accent },
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                        {!right && active && (
+                          <Icon
+                            name={sort.dir === 'asc' ? 'chevU' : 'chevD'}
+                            size={11}
+                            color={theme.accent}
+                          />
+                        )}
+                      </Pressable>
                       {col === 'category' && (
                         <Pressable
                           style={styles.filterBtn}
@@ -322,7 +328,7 @@ export function StatsScreen() {
                           )}
                         </Pressable>
                       )}
-                    </Pressable>
+                    </View>
                   );
                 })}
               </View>

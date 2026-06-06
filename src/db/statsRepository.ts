@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { db } from './client';
 import { entries, entryActivities } from './schema';
-import type { EntryWithActivities } from './entryRepository';
+import { attachActivities, type EntryWithActivities } from './entryRepository';
 
 export type StatRow = { categoryId: number; hours: number; avgProd: number };
 
@@ -33,22 +33,7 @@ export async function getStatsByRange(start: string, end: string): Promise<StatR
   }));
 }
 
-async function attachActivities(
-  entryRows: (typeof entries.$inferSelect)[]
-): Promise<EntryWithActivities[]> {
-  if (entryRows.length === 0) return [];
-  const ids = entryRows.map((e) => e.id);
-  const acts = await db
-    .select()
-    .from(entryActivities)
-    .where(inArray(entryActivities.entryId, ids));
-  return entryRows.map((e) => ({
-    ...e,
-    activities: acts
-      .filter((a) => a.entryId === e.id)
-      .map((a) => ({ id: a.id, categoryId: a.categoryId, ratio: a.ratio })),
-  }));
-}
+
 
 export async function getEntriesByCategoryAndRange(
   categoryId: number,

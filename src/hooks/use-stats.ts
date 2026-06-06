@@ -57,29 +57,11 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
 
         const totalHours = rows.reduce((s, r) => s + r.hours, 0);
 
-        const rowsMap = new Map(rows.map((r) => [r.categoryId, r]));
-
-        // Include all categories in cats
-        const tableData = cats.map((c) => {
-          const r = rowsMap.get(c.id);
-          return {
-            cat: String(c.id),
-            hours: r ? r.hours : 0,
-            avg: r ? r.avgProd : 0,
-          };
-        });
-
-        // Add orphaned categories from rows
-        const catIdsSet = new Set(cats.map((c) => c.id));
-        for (const r of rows) {
-          if (!catIdsSet.has(r.categoryId)) {
-            tableData.push({
-              cat: String(r.categoryId),
-              hours: r.hours,
-              avg: r.avgProd,
-            });
-          }
-        }
+        const tableData = rows.map((r) => ({
+          cat: String(r.categoryId),
+          hours: r.hours,
+          avg: r.avgProd,
+        }));
 
         // Sort by hours DESC
         tableData.sort((a, b) => b.hours - a.hours);
