@@ -245,7 +245,10 @@ export function StatsScreen() {
                   )}
                 </View>
               </View>
-              <View style={[cardStyle(theme), styles.summaryCard]}>
+              <Pressable
+                style={({ pressed }) => [cardStyle(theme), styles.summaryCard, pressed && { opacity: 0.7 }]}
+                onPress={() => topCat && setSelectedCatId(String(topCat.categoryId))}
+              >
                 <Text style={styles.summaryTitle}>Top Category</Text>
                 <View style={styles.topCat}>
                   {topCatEntry ? (
@@ -257,7 +260,7 @@ export function StatsScreen() {
                     <Text style={styles.topCatName}>—</Text>
                   )}
                 </View>
-              </View>
+              </Pressable>
             </View>
 
             <View style={[cardStyle(theme), { overflow: "hidden" }]}>
@@ -660,6 +663,7 @@ const styles = StyleSheet.create({
     gap: 18,
     alignItems: "center",
     marginBottom: 13,
+    minHeight: 236,
   },
   donutCenter: {
     position: "absolute",
