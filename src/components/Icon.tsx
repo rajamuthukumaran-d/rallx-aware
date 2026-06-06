@@ -5,7 +5,9 @@ export type IconName =
   | 'home' | 'stats' | 'timer' | 'cal' | 'settings'
   | 'plus' | 'chevL' | 'chevR' | 'chevU' | 'chevD'
   | 'edit' | 'pause' | 'play' | 'restart' | 'stop'
-  | 'close' | 'check' | 'up' | 'flame' | 'trash';
+  | 'close' | 'check' | 'up' | 'flame' | 'trash'
+  | 'eye' | 'eyeOff'
+  | 'grid' | 'list';
 
 const PATHS: Record<IconName, string> = {
   home:     'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10',
@@ -28,6 +30,10 @@ const PATHS: Record<IconName, string> = {
   up:       'M12 19V5M5 12l7-7 7 7',
   flame:    'M12 3c1 3-2 4-2 7a2 2 0 0 0 4 0c2 2 3 4 3 6a5 5 0 0 1-10 0c0-4 5-5 5-13Z',
   trash:    'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
+  eye:      'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  eyeOff:   'M9.88 9.88a3 3 0 1 0 4.24 4.24M6.5 6.5A9.87 9.87 0 0 0 1 12s4 8 11 8a9.77 9.77 0 0 0 4.5-1M10.07 4.11A9.87 9.87 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22',
+  grid:     'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list:     'M9 6h11M9 12h11M9 18h11M5 6v.01M5 12v.01M5 18v.01',
 };
 
 interface IconProps {
