@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
   tableHeader: {
     flexDirection: "row",
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   tableHead: {
     fontSize: 11,
