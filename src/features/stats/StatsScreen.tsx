@@ -39,42 +39,45 @@ export function StatsScreen() {
     <View style={styles.container}>
       <Header title="Stats" subtitle="Insights" />
       <ScrollView
+        stickyHeaderIndices={[0]}
         contentContainerStyle={{
-          padding: 16,
           paddingBottom: BottomTabInset + 40,
         }}
       >
-        <View style={styles.toggle}>
-          {(["today", "week", "month"] as const).map((k) => {
-            const labels = {
-              today: "Today",
-              week: "This Week",
-              month: "This Month",
-            };
-            const on = range === k;
-            return (
-              <Pressable
-                key={k}
-                onPress={() => setRange(k)}
-                style={[
-                  styles.toggleBtn,
-                  {
-                    backgroundColor: on ? theme.accent : "transparent",
-                    flex: 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={[styles.toggleTxt, { color: on ? "#fff" : C.onVar }]}
+        <View style={styles.stickyHeader}>
+          <View style={styles.toggle}>
+            {(["today", "week", "month"] as const).map((k) => {
+              const labels = {
+                today: "Today",
+                week: "This Week",
+                month: "This Month",
+              };
+              const on = range === k;
+              return (
+                <Pressable
+                  key={k}
+                  onPress={() => setRange(k)}
+                  style={[
+                    styles.toggleBtn,
+                    {
+                      backgroundColor: on ? theme.accent : "transparent",
+                      flex: 1,
+                    },
+                  ]}
                 >
-                  {labels[k]}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    style={[styles.toggleTxt, { color: on ? "#fff" : C.onVar }]}
+                  >
+                    {labels[k]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
-        {loading ? (
+        <View style={styles.scrollContent}>
+          {loading ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="large" color={theme.accent} />
           </View>
@@ -215,6 +218,7 @@ export function StatsScreen() {
             </View>
           </>
         )}
+        </View>
       </ScrollView>
     </View>
   );
@@ -222,12 +226,20 @@ export function StatsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
+  stickyHeader: {
+    backgroundColor: C.bg,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+  },
   toggle: {
     flexDirection: "row",
     backgroundColor: C.surfaceLow,
     borderRadius: 999,
     padding: 4,
-    marginBottom: 18,
   },
   toggleBtn: { paddingVertical: 8, borderRadius: 999, alignItems: "center" },
   toggleTxt: { fontSize: 13, fontWeight: "700" },
