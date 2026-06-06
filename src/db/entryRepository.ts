@@ -73,13 +73,15 @@ export async function insert(data: NewEntryInput): Promise<EntryWithActivities> 
         createdAt: now,
       })
       .returning();
-    await db.insert(entryActivities).values(
-      data.activities.map((a) => ({
-        entryId: entryRows[0].id,
-        categoryId: a.categoryId,
-        ratio: a.ratio,
-      }))
-    );
+    if (data.activities.length > 0) {
+      await db.insert(entryActivities).values(
+        data.activities.map((a) => ({
+          entryId: entryRows[0].id,
+          categoryId: a.categoryId,
+          ratio: a.ratio,
+        }))
+      );
+    }
     sqlite.executeSync('COMMIT');
   } catch (e) {
     sqlite.executeSync('ROLLBACK');
@@ -99,13 +101,15 @@ export async function update(id: number, data: UpdateEntryInput): Promise<void> 
     }
     if (data.activities !== undefined) {
       await db.delete(entryActivities).where(eq(entryActivities.entryId, id));
-      await db.insert(entryActivities).values(
-        data.activities.map((a) => ({
-          entryId: id,
-          categoryId: a.categoryId,
-          ratio: a.ratio,
-        }))
-      );
+      if (data.activities.length > 0) {
+        await db.insert(entryActivities).values(
+          data.activities.map((a) => ({
+            entryId: id,
+            categoryId: a.categoryId,
+            ratio: a.ratio,
+          }))
+        );
+      }
     }
     sqlite.executeSync('COMMIT');
   } catch (e) {

@@ -4,12 +4,13 @@ import { entries, entryActivities } from './schema';
 
 export type StatRow = { categoryId: number; hours: number; avgProd: number };
 
-export async function getAvgProdByRange(start: string, end: string): Promise<number> {
+export async function getAvgProdByRange(start: string, end: string): Promise<number | null> {
   const result = await db
-    .select({ avg: sql<number>`COALESCE(AVG(${entries.productivity}), 0)` })
+    .select({ avg: sql<number | null>`AVG(${entries.productivity})` })
     .from(entries)
     .where(and(gte(entries.entryTime, start), lt(entries.entryTime, end)));
-  return result[0]?.avg ?? 0;
+  const raw = result[0]?.avg;
+  return raw == null ? null : Number(raw);
 }
 
 export async function getStatsByRange(start: string, end: string): Promise<StatRow[]> {
@@ -24,5 +25,9 @@ export async function getStatsByRange(start: string, end: string): Promise<StatR
     .where(and(gte(entries.entryTime, start), lt(entries.entryTime, end)))
     .groupBy(entryActivities.categoryId)
     .orderBy(sql`SUM(${entryActivities.ratio}) DESC`);
-  return rows;
+  return rows.map((r) => ({
+    categoryId: r.categoryId,
+    hours: Number(r.hours),
+    avgProd: Number(r.avgProd),
+  }));
 }

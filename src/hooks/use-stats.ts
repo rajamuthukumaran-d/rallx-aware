@@ -87,9 +87,8 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
       setLoading(true);
       try {
         const [start, end, prevStart, prevEnd] = getRangeBounds(range);
-        const [rows, prevRows, avgProdValue, prevAvgProdValue] = await Promise.all([
+        const [rows, avgProdValue, prevAvgProdValue] = await Promise.all([
           getStatsByRange(start, end),
-          getStatsByRange(prevStart, prevEnd),
           getAvgProdByRange(start, end),
           getAvgProdByRange(prevStart, prevEnd),
         ]);
@@ -100,8 +99,8 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
           donutData: rows.map((r) => ({ cat: String(r.categoryId), hours: r.hours })),
           tableData: rows.map((r) => ({ cat: String(r.categoryId), hours: r.hours, avg: r.avgProd })),
           totalHours,
-          avgProd: avgProdValue,
-          prevAvgProd: prevRows.length > 0 ? prevAvgProdValue : null,
+          avgProd: avgProdValue ?? 0,
+          prevAvgProd: prevAvgProdValue,
           topCat: rows.length > 0 ? { categoryId: rows[0].categoryId } : null,
         });
       } catch (e) {

@@ -16,6 +16,14 @@ export function Donut({ data, cats = {}, size = 168, thickness = 30 }: DonutProp
   const r = (size - thickness) / 2;
   const circ = 2 * Math.PI * r;
 
+  if (total === 0) {
+    return (
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#333" strokeWidth={thickness} />
+      </Svg>
+    );
+  }
+
   const offsets: number[] = [];
   let cum = 0;
   for (const d of data) {
