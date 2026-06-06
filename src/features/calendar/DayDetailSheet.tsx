@@ -4,17 +4,18 @@ import { Sheet } from '@/components/Sheet';
 import { CategoryChip } from '@/components/CategoryChip';
 import { ProdDots } from '@/components/ProdDots';
 import { RatioBar } from '@/components/RatioBar';
-import { DAY_ENTRIES, getCatMap } from '@/data/mock-data';
 import { useCategories } from '@/db/CategoryContext';
+import { type Category } from '@/db/schema';
+import { type EntryWithActivities } from '@/db/entryRepository';
 import { C, cardStyle } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-interface Props { open: boolean; onClose: () => void; day: number | null; avg: number | null; }
+interface Props { open: boolean; onClose: () => void; day: number | null; month: number; year: number; avg: number | null; entries: EntryWithActivities[]; }
 
-export function DayDetailSheet({ open, onClose, day, avg }: Props) {
+export function DayDetailSheet({ open, onClose, day, month, year, avg, entries }: Props) {
   const theme = useTheme();
   const { cats } = useCategories();
-  const CAT = getCatMap(cats);
+  const CAT: Record<string, Category> = Object.fromEntries(cats.map(c => [String(c.id), c]));
   if (day === null) return null;
   const productive = (avg ?? 0) > 3;
 
@@ -23,8 +24,8 @@ export function DayDetailSheet({ open, onClose, day, avg }: Props) {
       <View style={{ paddingHorizontal: 20, paddingBottom: 22 }}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.dateLabel}>June {day}, 2026</Text>
-            <Text style={styles.count}>{DAY_ENTRIES.length} entries logged</Text>
+            <Text style={styles.dateLabel}>{new Date(year, month - 1, day || 1).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Text>
+            <Text style={styles.count}>{entries.length} entries logged</Text>
           </View>
           <View style={[styles.avgBadge, { backgroundColor: productive ? C.greenDim : C.redDim }]}>
             <View style={[styles.dot, { backgroundColor: productive ? C.green : C.red }]} />
@@ -34,22 +35,26 @@ export function DayDetailSheet({ open, onClose, day, avg }: Props) {
           </View>
         </View>
         <ScrollView style={{ marginTop: 14 }} contentContainerStyle={{ gap: 10 }} showsVerticalScrollIndicator={false}>
-          {DAY_ENTRIES.map((e, i) => (
-            <View key={i} style={[cardStyle(theme), { padding: 14, gap: 9 }]}>
-              <View style={styles.entryRow}>
-                <Text style={styles.slot}>{e.slot}</Text>
-                <ProdDots value={e.prod} accent={theme.accent} size={7} />
+          {entries.map((e, i) => {
+            const timeStr = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(e.entryTime));
+            const actsForBar = e.activities.map(a => ({ cat: String(a.categoryId), ratio: a.ratio }));
+            return (
+              <View key={i} style={[cardStyle(theme), { padding: 14, gap: 9 }]}>
+                <View style={styles.entryRow}>
+                  <Text style={styles.slot}>{timeStr}</Text>
+                  <ProdDots value={e.productivity} accent={theme.accent} size={7} />
+                </View>
+                <View style={styles.chips}>
+                  {e.activities.map((a, j) => {
+                    const c = CAT[String(a.categoryId)];
+                    return c ? <CategoryChip key={j} catObj={c} size="sm" /> : null;
+                  })}
+                </View>
+                {actsForBar.length > 1 && <RatioBar acts={actsForBar} cats={CAT} height={18} />}
+                {!!e.note && <Text style={styles.note}>{e.note}</Text>}
               </View>
-              <View style={styles.chips}>
-                {e.acts.map((a, j) => {
-                  const c = CAT[a.cat];
-                  return c ? <CategoryChip key={j} catObj={c} size="sm" /> : null;
-                })}
-              </View>
-              {e.acts.length > 1 && <RatioBar acts={e.acts} height={18} />}
-              <Text style={styles.note}>{e.note}</Text>
-            </View>
-          ))}
+            );
+          })}
         </ScrollView>
       </View>
     </Sheet>
