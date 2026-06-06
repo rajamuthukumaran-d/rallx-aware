@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { getStatsByRange, getAvgProdByRange } from '@/db/statsRepository';
+import { useCategories } from '@/db/CategoryContext';
 
 export type StatsResult = {
   donutData:   { cat: string; hours: number }[];
@@ -64,6 +65,7 @@ const EMPTY: Omit<StatsResult, 'loading'> = {
 };
 
 export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
+  const { cats } = useCategories();
   const [data, setData] = useState<Omit<StatsResult, 'loading'>>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -95,9 +97,39 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
         if (cancelled) return;
 
         const totalHours = rows.reduce((s, r) => s + r.hours, 0);
+
+        const rowsMap = new Map(rows.map((r) => [r.categoryId, r]));
+
+        // Include all categories in cats
+        const tableData = cats.map((c) => {
+          const r = rowsMap.get(c.id);
+          return {
+            cat: String(c.id),
+            hours: r ? r.hours : 0,
+            avg: r ? r.avgProd : 0,
+          };
+        });
+
+        // Add orphaned categories from rows
+        const catIdsSet = new Set(cats.map((c) => c.id));
+        for (const r of rows) {
+          if (!catIdsSet.has(r.categoryId)) {
+            tableData.push({
+              cat: String(r.categoryId),
+              hours: r.hours,
+              avg: r.avgProd,
+            });
+          }
+        }
+
+        // Sort by hours DESC
+        tableData.sort((a, b) => b.hours - a.hours);
+
+        const donutData = rows.map((r) => ({ cat: String(r.categoryId), hours: r.hours }));
+
         setData({
-          donutData: rows.map((r) => ({ cat: String(r.categoryId), hours: r.hours })),
-          tableData: rows.map((r) => ({ cat: String(r.categoryId), hours: r.hours, avg: r.avgProd })),
+          donutData,
+          tableData,
           totalHours,
           avgProd: avgProdValue ?? 0,
           prevAvgProd: prevAvgProdValue,
@@ -116,7 +148,7 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
     return () => {
       cancelled = true;
     };
-  }, [range, refreshKey]);
+  }, [range, refreshKey, cats]);
 
   return { ...data, loading };
 }

@@ -59,8 +59,8 @@ export function StatsScreen() {
               <View style={styles.legend}>
                 {donutData.map((d) => (
                   <View key={d.cat} style={styles.legendRow}>
-                    <View style={[styles.dot, { backgroundColor: CAT[d.cat]?.color }]} />
-                    <Text style={styles.legendLabel} numberOfLines={1}>{CAT[d.cat]?.icon} {CAT[d.cat]?.name}</Text>
+                    <View style={[styles.dot, { backgroundColor: CAT[d.cat]?.color ?? '#666' }]} />
+                    <Text style={styles.legendLabel} numberOfLines={1}>{CAT[d.cat]?.icon ?? '❓'} {CAT[d.cat]?.name ?? 'Deleted Category'}</Text>
                     <Text style={styles.legendPct}>{totalHours > 0 ? Math.round(d.hours / totalHours * 100) : 0}%</Text>
                   </View>
                 ))}
@@ -106,8 +106,8 @@ export function StatsScreen() {
               {tableData.map((d, i) => (
                 <View key={d.cat} style={[styles.tableRow, { backgroundColor: i % 2 ? 'transparent' : 'rgba(255,255,255,0.025)' }]}>
                   <View style={styles.catCell}>
-                    <View style={[styles.catDot, { backgroundColor: CAT[d.cat]?.color }]} />
-                    <Text style={styles.catName} numberOfLines={1}>{CAT[d.cat]?.name}</Text>
+                    <View style={[styles.catDot, { backgroundColor: CAT[d.cat]?.color ?? '#666' }]} />
+                    <Text style={styles.catName} numberOfLines={1}>{CAT[d.cat]?.name ?? 'Deleted Category'}</Text>
                   </View>
                   <Text style={styles.tableNum}>{d.hours.toFixed(1)}</Text>
                   <Text style={styles.tableNum}>{totalHours > 0 ? Math.round(d.hours / totalHours * 100) : 0}</Text>
