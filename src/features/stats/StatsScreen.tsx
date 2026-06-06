@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { Header } from '@/components/Header';
 import { Donut } from '@/components/Donut';
 import { Icon } from '@/components/Icon';
-import { WEEK_STATS, getCatMap } from '@/data/mock-data';
+import { getCatMap } from '@/data/mock-data';
 import { useCategories } from '@/db/CategoryContext';
+import { useStats } from '@/hooks/use-stats';
 import { C, cardStyle, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -13,8 +14,11 @@ export function StatsScreen() {
   const { cats } = useCategories();
   const CAT = getCatMap(cats);
   const [range, setRange] = useState<'today' | 'week' | 'month'>('week');
-  const sorted = [...WEEK_STATS].sort((a, b) => b.hours - a.hours);
-  const total = sorted.reduce((s, d) => s + d.hours, 0);
+
+  const { donutData, tableData, totalHours, avgProd, prevAvgProd, topCat, loading } = useStats(range);
+
+  const delta = prevAvgProd !== null ? avgProd - prevAvgProd : null;
+  const topCatEntry = topCat ? CAT[String(topCat.categoryId)] : null;
 
   return (
     <View style={styles.container}>
@@ -33,63 +37,86 @@ export function StatsScreen() {
           })}
         </View>
 
-        <View style={[cardStyle(theme), styles.donutCard]}>
-          <View style={{ position: 'relative' }}>
-            <Donut data={sorted} cats={CAT} />
-            <View style={styles.donutCenter}>
-              <Text style={styles.totalHours}>{total.toFixed(0)}h</Text>
-              <Text style={styles.tracked}>tracked</Text>
-            </View>
+        {loading ? (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="large" color={theme.accent} />
           </View>
-          <View style={styles.legend}>
-            {sorted.map((d) => (
-              <View key={d.cat} style={styles.legendRow}>
-                <View style={[styles.dot, { backgroundColor: CAT[d.cat]?.color }]} />
-                <Text style={styles.legendLabel} numberOfLines={1}>{CAT[d.cat]?.icon} {CAT[d.cat]?.name}</Text>
-                <Text style={styles.legendPct}>{Math.round(d.hours / total * 100)}%</Text>
+        ) : donutData.length === 0 ? (
+          <View style={[cardStyle(theme), styles.emptyCard]}>
+            <Text style={styles.emptyIcon}>📭</Text>
+            <Text style={styles.emptyText}>No entries yet for this period</Text>
+          </View>
+        ) : (
+          <>
+            <View style={[cardStyle(theme), styles.donutCard]}>
+              <View style={{ position: 'relative' }}>
+                <Donut data={donutData} cats={CAT} />
+                <View style={styles.donutCenter}>
+                  <Text style={styles.totalHours}>{totalHours.toFixed(0)}h</Text>
+                  <Text style={styles.tracked}>tracked</Text>
+                </View>
               </View>
-            ))}
-          </View>
-        </View>
+              <View style={styles.legend}>
+                {donutData.map((d) => (
+                  <View key={d.cat} style={styles.legendRow}>
+                    <View style={[styles.dot, { backgroundColor: CAT[d.cat]?.color }]} />
+                    <Text style={styles.legendLabel} numberOfLines={1}>{CAT[d.cat]?.icon} {CAT[d.cat]?.name}</Text>
+                    <Text style={styles.legendPct}>{totalHours > 0 ? Math.round(d.hours / totalHours * 100) : 0}%</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
 
-        <View style={styles.summaryRow}>
-          <View style={[cardStyle(theme), styles.summaryCard]}>
-            <Text style={styles.summaryTitle}>Avg. Productivity</Text>
-            <View style={styles.summaryVal}>
-              <Text style={styles.bigNum}>3.8</Text>
-              <View style={styles.delta}>
-                <Icon name="up" size={14} color={C.green} />
-                <Text style={[styles.deltaNum, { color: C.green }]}>0.4</Text>
+            <View style={styles.summaryRow}>
+              <View style={[cardStyle(theme), styles.summaryCard]}>
+                <Text style={styles.summaryTitle}>Avg. Productivity</Text>
+                <View style={styles.summaryVal}>
+                  <Text style={styles.bigNum}>{avgProd.toFixed(1)}</Text>
+                  {delta !== null && (
+                    <View style={styles.delta}>
+                      <Icon name={delta >= 0 ? 'chevU' : 'chevD'} size={14} color={delta >= 0 ? C.green : C.red} />
+                      <Text style={[styles.deltaNum, { color: delta >= 0 ? C.green : C.red }]}>
+                        {Math.abs(delta).toFixed(1)}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+              <View style={[cardStyle(theme), styles.summaryCard]}>
+                <Text style={styles.summaryTitle}>Top Category</Text>
+                <View style={styles.topCat}>
+                  {topCatEntry ? (
+                    <>
+                      <Text style={{ fontSize: 20 }}>{topCatEntry.icon}</Text>
+                      <Text style={styles.topCatName}>{topCatEntry.name}</Text>
+                    </>
+                  ) : (
+                    <Text style={styles.topCatName}>—</Text>
+                  )}
+                </View>
               </View>
             </View>
-          </View>
-          <View style={[cardStyle(theme), styles.summaryCard]}>
-            <Text style={styles.summaryTitle}>Top Category</Text>
-            <View style={styles.topCat}>
-              <Text style={{ fontSize: 20 }}>💻</Text>
-              <Text style={styles.topCatName}>Deep Work</Text>
-            </View>
-          </View>
-        </View>
 
-        <View style={[cardStyle(theme), { overflow: 'hidden' }]}>
-          <View style={styles.tableHeader}>
-            {['Category', 'Hours', '%', 'Avg.'].map((h, i) => (
-              <Text key={h} style={[styles.tableHead, i > 0 && { textAlign: 'right' }]}>{h}</Text>
-            ))}
-          </View>
-          {sorted.map((d, i) => (
-            <View key={d.cat} style={[styles.tableRow, { backgroundColor: i % 2 ? 'transparent' : 'rgba(255,255,255,0.025)' }]}>
-              <View style={styles.catCell}>
-                <View style={[styles.catDot, { backgroundColor: CAT[d.cat]?.color }]} />
-                <Text style={styles.catName} numberOfLines={1}>{CAT[d.cat]?.name}</Text>
+            <View style={[cardStyle(theme), { overflow: 'hidden' }]}>
+              <View style={styles.tableHeader}>
+                {['Category', 'Hours', '%', 'Avg.'].map((h, i) => (
+                  <Text key={h} style={[styles.tableHead, i > 0 && { textAlign: 'right' }]}>{h}</Text>
+                ))}
               </View>
-              <Text style={styles.tableNum}>{d.hours.toFixed(1)}</Text>
-              <Text style={styles.tableNum}>{Math.round(d.hours / total * 100)}</Text>
-              <Text style={[styles.tableNum, { fontWeight: '700', color: d.avg > 3 ? C.green : C.red }]}>{d.avg.toFixed(1)}</Text>
+              {tableData.map((d, i) => (
+                <View key={d.cat} style={[styles.tableRow, { backgroundColor: i % 2 ? 'transparent' : 'rgba(255,255,255,0.025)' }]}>
+                  <View style={styles.catCell}>
+                    <View style={[styles.catDot, { backgroundColor: CAT[d.cat]?.color }]} />
+                    <Text style={styles.catName} numberOfLines={1}>{CAT[d.cat]?.name}</Text>
+                  </View>
+                  <Text style={styles.tableNum}>{d.hours.toFixed(1)}</Text>
+                  <Text style={styles.tableNum}>{totalHours > 0 ? Math.round(d.hours / totalHours * 100) : 0}</Text>
+                  <Text style={[styles.tableNum, { fontWeight: '700', color: d.avg > 3 ? C.green : C.red }]}>{d.avg.toFixed(1)}</Text>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
+          </>
+        )}
       </ScrollView>
     </View>
   );
@@ -100,6 +127,10 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', backgroundColor: C.surfaceLow, borderRadius: 999, padding: 4, marginBottom: 18 },
   toggleBtn: { paddingVertical: 8, borderRadius: 999, alignItems: 'center' },
   toggleTxt: { fontSize: 13, fontWeight: '700' },
+  loadingBox: { minHeight: 300, alignItems: 'center', justifyContent: 'center' },
+  emptyCard: { padding: 40, alignItems: 'center', gap: 10 },
+  emptyIcon: { fontSize: 32 },
+  emptyText: { fontSize: 14, color: C.onVar, fontWeight: '600' },
   donutCard: { padding: 18, flexDirection: 'row', gap: 18, alignItems: 'center', marginBottom: 13 },
   donutCenter: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   totalHours: { fontSize: 27, fontWeight: '700', color: C.onSurface, lineHeight: 30 },
