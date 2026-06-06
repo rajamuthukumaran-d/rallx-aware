@@ -4,7 +4,7 @@ import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { C } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { localDateISO } from './slotUtils';
+import { localDateISO } from '@/utils/slotUtils';
 
 interface DatePickerSheetProps {
   open: boolean;

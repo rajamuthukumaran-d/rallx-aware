@@ -9,7 +9,7 @@ import { ProdDots } from '@/components/ProdDots';
 import { RatioBar } from '@/components/RatioBar';
 import { Icon } from '@/components/Icon';
 import type { EntryWithActivities } from '@/db/entryRepository';
-import { slotLabel } from './slotUtils';
+import { slotLabel } from '@/utils/slotUtils';
 
 interface Props {
   entry: EntryWithActivities;

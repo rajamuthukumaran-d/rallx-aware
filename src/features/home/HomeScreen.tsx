@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
-import { EntryCard } from './EntryCard';
+import { EntryCard } from '@/components/EntryCard';
 import { NewEntrySheet } from './NewEntrySheet';
 import { SelectionBar } from './SelectionBar';
 import { useEntries } from '@/hooks/use-entries';
@@ -11,7 +11,7 @@ import { C, cardStyle, dm, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { EntryWithActivities } from '@/db/entryRepository';
 import { DatePickerSheet } from './DatePickerSheet';
-import { localDateISO, slotLabel } from './slotUtils';
+import { localDateISO, slotLabel } from '@/utils/slotUtils';
 
 function offsetToDateISO(offset: number): string {
   const d = new Date();
