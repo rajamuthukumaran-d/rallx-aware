@@ -1,24 +1,69 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { DayDetailSheet } from './DayDetailSheet';
-import { DAY_DATA, CALENDAR_TODAY } from '@/data/mock-data';
+import { useCalendarData } from '@/hooks/use-calendar';
 import { C, cardStyle, BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { type EntryWithActivities } from '@/db/entryRepository';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const DAYS_IN_MONTH = 30;
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+function getDaysInMonth(year: number, month: number) {
+  return new Date(year, month, 0).getDate();
+}
 
 export function CalendarScreen() {
   const theme = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const CELL_SIZE = Math.floor((screenWidth - 32 - 6 * 7) / 7);
-  const [daySheet, setDaySheet] = useState<{ day: number; avg: number } | null>(null);
+
+  const [currentDate, setCurrentDate] = useState(() => new Date());
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth() + 1; // 1-12
+
+  const { dayData, entriesByDay, loading } = useCalendarData(year, month);
+
+  const [daySheet, setDaySheet] = useState<{ day: number; avg: number; entries: EntryWithActivities[] } | null>(null);
+
+  const daysInMonth = getDaysInMonth(year, month);
+  const now = new Date();
+  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1;
+  const todayDate = now.getDate();
+
+  const prevMonth = () => setCurrentDate(new Date(year, month - 2, 1));
+  const nextMonth = () => setCurrentDate(new Date(year, month, 1));
+
+  const summary = useMemo(() => {
+    let prod = 0;
+    let low = 0;
+    let streak = 0;
+    let currentStreak = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const avg = dayData[d];
+      if (avg !== undefined) {
+        if (avg > 3) prod++;
+        else low++;
+        currentStreak++;
+      } else {
+        if (!isCurrentMonth || d <= todayDate) {
+          streak = Math.max(streak, currentStreak);
+          currentStreak = 0;
+        }
+      }
+    }
+    streak = Math.max(streak, currentStreak);
+    return { prod, low, streak };
+  }, [dayData, daysInMonth, isCurrentMonth, todayDate]);
 
   function getDayStyle(d: number) {
-    if (d > CALENDAR_TODAY) return { bg: 'transparent', fg: C.onFaint, future: true };
-    const avg = DAY_DATA[d];
+    if (isCurrentMonth && d > todayDate) return { bg: 'transparent', fg: C.onFaint, future: true };
+    const avg = dayData[d];
     if (avg === undefined) return { bg: C.surfaceLow, fg: C.onVar, future: false };
     if (avg > 3) return { bg: C.greenDim, fg: '#6fe0b6', dot: C.green, future: false };
     return { bg: C.redDim, fg: '#f0908f', dot: C.red, future: false };
@@ -26,21 +71,21 @@ export function CalendarScreen() {
 
   return (
     <View style={styles.container}>
-      <Header title="Calendar" subtitle="June 2026"
+      <Header title="Calendar" subtitle={`${MONTH_NAMES[month - 1]} ${year}`}
         action={
           <View style={{ flexDirection: 'row', gap: 4 }}>
-            <Pressable style={styles.iconBtn}><Icon name="chevL" size={22} color={C.onVar} /></Pressable>
-            <Pressable style={styles.iconBtn}><Icon name="chevR" size={22} color={C.onVar} /></Pressable>
+            <Pressable style={styles.iconBtn} onPress={prevMonth}><Icon name="chevL" size={22} color={C.onVar} /></Pressable>
+            <Pressable style={styles.iconBtn} onPress={nextMonth}><Icon name="chevR" size={22} color={C.onVar} /></Pressable>
           </View>
         } />
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BottomTabInset + 40 }}>
         <View style={[cardStyle(theme), styles.summary]}>
-          <SummaryStat dot={C.green} value="18" label="Productive" />
+          <SummaryStat dot={C.green} value={summary.prod.toString()} label="Productive" />
           <View style={styles.divider} />
-          <SummaryStat dot={C.red} value="5" label="Low" />
+          <SummaryStat dot={C.red} value={summary.low.toString()} label="Low" />
           <View style={styles.divider} />
-          <SummaryStat icon="flame" value="6" label="Streak" accent={theme.accent} />
+          <SummaryStat icon="flame" value={summary.streak.toString()} label="Streak" accent={theme.accent} />
         </View>
 
         <View style={styles.weekHeader}>
@@ -50,12 +95,12 @@ export function CalendarScreen() {
         </View>
 
         <View style={styles.grid}>
-          {Array.from({ length: DAYS_IN_MONTH }, (_, i) => i + 1).map((d) => {
+          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
             const s = getDayStyle(d);
-            const isToday = d === CALENDAR_TODAY;
-            const hasData = DAY_DATA[d] !== undefined && d <= CALENDAR_TODAY;
+            const isToday = isCurrentMonth && d === todayDate;
+            const hasData = dayData[d] !== undefined;
             return (
-              <Pressable key={d} onPress={() => hasData && setDaySheet({ day: d, avg: DAY_DATA[d]! })}
+              <Pressable key={d} onPress={() => hasData && setDaySheet({ day: d, avg: dayData[d], entries: entriesByDay[d] || [] })}
                 style={[styles.dayCell, {
                   width: CELL_SIZE,
                   height: CELL_SIZE,
@@ -86,7 +131,10 @@ export function CalendarScreen() {
         open={!!daySheet}
         onClose={() => setDaySheet(null)}
         day={daySheet?.day ?? null}
+        month={month}
+        year={year}
         avg={daySheet?.avg ?? null}
+        entries={daySheet?.entries ?? []}
       />
     </View>
   );
