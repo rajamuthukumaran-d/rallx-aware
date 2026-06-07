@@ -9,7 +9,7 @@ import { ReminderSheet, ReminderValue } from './ReminderSheet';
 import { ThemeSheet } from './ThemeSheet';
 import { AccentSheet } from './AccentSheet';
 import { useCategories } from '@/db/CategoryContext';
-import { cardStyle, BottomTabInset, ColorScheme } from '@/constants/theme';
+import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { usePreference } from '@/hooks/use-preference';
 
@@ -76,17 +76,10 @@ export function SettingsScreen() {
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
 
-        <Pressable onPress={() => !(useSystemAccent && Platform.OS === 'android') && setAccentSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
-          <RowText label="Accent Color" sub={useSystemAccent && Platform.OS === 'android' ? 'Disabled by System Accent' : 'Custom'} dim={useSystemAccent && Platform.OS === 'android'} />
-          <View style={[styles.accentDot, { backgroundColor: currentAccent }, useSystemAccent && Platform.OS === 'android' && { opacity: 0.45 }]} />
+        <Pressable onPress={() => setAccentSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Accent Color" sub={useSystemAccent && Platform.OS === 'android' ? 'Match System' : (ACCENT_NAMES[currentAccent] || 'Custom')} />
+          <View style={[styles.accentDot, { backgroundColor: currentAccent }]} />
         </Pressable>
-
-        {Platform.OS === 'android' && (
-          <View style={[cardStyle(theme), styles.row]}>
-            <RowText label="Match System Colors" sub="Use Android material you accent" />
-            <Toggle on={useSystemAccent} accent={theme.accent} onPress={() => set('theme_systemAccent', !useSystemAccent)} />
-          </View>
-        )}
         <View style={[cardStyle(theme), styles.row]}>
           <RowText label="Week starts on" sub="Monday" />
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
@@ -105,7 +98,8 @@ export function SettingsScreen() {
       <ThemeSheet open={themeSheet} onClose={() => setThemeSheet(false)}
         value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'dark'} onSelect={(v) => set('theme_colorScheme', v)} />
       <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}
-        value={currentAccent} onSelect={(v) => set('theme_accent', v)} />
+        value={currentAccent} onSelect={(v) => { set('theme_accent', v); set('theme_systemAccent', false); }}
+        useSystemAccent={useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />
     </View>
   );
 }

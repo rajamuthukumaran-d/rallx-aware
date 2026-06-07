@@ -81,6 +81,12 @@ export const lightColors: ThemeColors = {
 };
 
 export const ACCENTS = ['#1A56DB', '#6D5BD0', '#0E8A8A', '#C2255C'] as const;
+export const ACCENT_NAMES: Record<string, string> = {
+  '#1A56DB': 'Blue',
+  '#6D5BD0': 'Purple',
+  '#0E8A8A': 'Teal',
+  '#C2255C': 'Pink',
+};
 export const DEFAULT_ACCENT = '#1A56DB';
 
 export type CardStyle = 'filled' | 'outlined' | 'elevated';
