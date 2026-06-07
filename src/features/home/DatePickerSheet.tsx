@@ -4,6 +4,8 @@ import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { localDateISO } from '@/utils/slotUtils';
+import { usePreference } from '@/hooks/use-preference';
+import { type WeekStart } from '@/features/settings/WeekStartSheet';
 
 interface DatePickerSheetProps {
   open: boolean;
@@ -16,7 +18,7 @@ const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-const DAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
 const START_YEAR = 2020;
 const PICKER_ROW_HEIGHT = 48;
 
@@ -42,6 +44,14 @@ function parseView(dateISO: string): ViewState {
 export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: DatePickerSheetProps) {
   const styles = useStyles(createStyles);
   const theme = useTheme();
+
+  const { prefs } = usePreference(['theme_weekStart']);
+  const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
+
+  const DAY_LABELS = weekStartsOn === 'Monday'
+    ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+    : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const todayISO = useMemo(() => localDateISO(new Date()), [open]);
   const todayYear = useMemo(() => new Date().getFullYear(), []);
@@ -76,7 +86,8 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
   }
 
   const totalDays = daysInMonth(viewYear, viewMonth);
-  const startOffset = firstWeekdayOf(viewYear, viewMonth);
+  const startOffsetRaw = firstWeekdayOf(viewYear, viewMonth);
+  const startOffset = weekStartsOn === 'Monday' ? (startOffsetRaw + 6) % 7 : startOffsetRaw;
   const cells: (number | null)[] = [
     ...Array(startOffset).fill(null),
     ...Array.from({ length: totalDays }, (_, i) => i + 1),

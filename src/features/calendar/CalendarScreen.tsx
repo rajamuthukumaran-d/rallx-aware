@@ -9,8 +9,10 @@ import { cardStyle, BottomTabInset } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { type EntryWithActivities } from '@/db/entryRepository';
 import { localDateISO } from '@/utils/slotUtils';
+import { usePreference } from '@/hooks/use-preference';
+import { type WeekStart } from '@/features/settings/WeekStartSheet';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
@@ -30,6 +32,16 @@ export function CalendarScreen() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1; // 1-12
+
+  const { prefs } = usePreference(['theme_weekStart']);
+  const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
+
+  const WEEKDAYS = weekStartsOn === 'Monday'
+    ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+    : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+  const firstDay = new Date(year, month - 1, 1).getDay();
+  const startOffset = weekStartsOn === 'Monday' ? (firstDay + 6) % 7 : firstDay;
 
   const { dayData, entriesByDay } = useCalendarData(year, month);
 
@@ -94,11 +106,14 @@ export function CalendarScreen() {
 
         <View style={styles.weekHeader}>
           {WEEKDAYS.map((w, i) => (
-            <Text key={i} style={[styles.weekDay, { width: CELL_SIZE }]}>{w}</Text>
+            <Text key={`wh-${i}`} style={[styles.weekDay, { width: CELL_SIZE }]}>{w}</Text>
           ))}
         </View>
 
         <View style={styles.grid}>
+          {Array.from({ length: startOffset }).map((_, i) => (
+            <View key={`empty-${i}`} style={{ width: CELL_SIZE, height: CELL_SIZE }} />
+          ))}
           {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
             const s = getDayStyle(d);
             const isToday = isCurrentMonth && d === todayDate;
