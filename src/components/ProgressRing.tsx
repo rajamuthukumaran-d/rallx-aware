@@ -1,7 +1,7 @@
+import { useTheme } from "@/hooks/use-theme";
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { C } from '@/constants/theme';
 
 interface ProgressRingProps {
   progress: number;
@@ -12,6 +12,7 @@ interface ProgressRingProps {
 }
 
 export function ProgressRing({ progress, accent, size = 252, stroke = 15, children }: ProgressRingProps) {
+  const theme = useTheme();
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - Math.min(1, Math.max(0, progress)));
@@ -19,7 +20,7 @@ export function ProgressRing({ progress, accent, size = 252, stroke = 15, childr
     <View style={{ width: size, height: size, position: 'relative' }}>
       <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
         <Circle cx={size / 2} cy={size / 2} r={r}
-          fill="none" stroke={C.surfaceHi} strokeWidth={stroke} />
+          fill="none" stroke={theme.colors.surfaceHi} strokeWidth={stroke} />
         <Circle cx={size / 2} cy={size / 2} r={r}
           fill="none" stroke={accent} strokeWidth={stroke}
           strokeLinecap="round"

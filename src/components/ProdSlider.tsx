@@ -1,12 +1,14 @@
+import { useTheme, useStyles } from "@/hooks/use-theme";
 /* eslint-disable react-hooks/refs */
 import React, { useRef, useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import { C } from '@/constants/theme';
 
 interface ProdSliderProps { value: number; onChange: (v: number) => void; accent: string; }
 
 export function ProdSlider({ value, onChange, accent }: ProdSliderProps) {
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
   const [width, setWidth] = useState(300);
   const containerPageX = useRef(0);
   const containerRef = useRef<View>(null);
@@ -44,7 +46,7 @@ export function ProdSlider({ value, onChange, accent }: ProdSliderProps) {
           {[1, 2, 3, 4, 5].map((n) => (
             <View key={n} style={[styles.tick, {
               left: `${(n - 1) / 4 * 100}%` as any,
-              backgroundColor: n <= value ? '#0b0c0f' : C.onFaint,
+              backgroundColor: n <= value ? '#0b0c0f' : theme.colors.onFaint,
             }]} />
           ))}
           <View style={[styles.thumb, {
@@ -58,7 +60,7 @@ export function ProdSlider({ value, onChange, accent }: ProdSliderProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { marginTop: 8 },
   touch: { height: 40, justifyContent: 'center', position: 'relative' },
   track: { position: 'absolute', top: '50%', left: 0, right: 0, height: 6,

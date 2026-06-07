@@ -1,8 +1,8 @@
+import { useTheme, useStyles } from "@/hooks/use-theme";
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Activity } from '@/data/mock-data';
 import type { Category } from '@/db/schema';
-import { C } from '@/constants/theme';
 
 type CatMap = Record<string, Category>;
 
@@ -14,6 +14,8 @@ interface RatioBarProps {
 }
 
 export function RatioBar({ acts, cats = {}, height = 22, radius = 8 }: RatioBarProps) {
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
   return (
     <View style={[styles.bar, { height, borderRadius: radius }]}>
       {acts.map((a, i) => {
@@ -21,7 +23,7 @@ export function RatioBar({ acts, cats = {}, height = 22, radius = 8 }: RatioBarP
         return (
           <View key={i} style={[styles.segment, {
             flex: a.ratio,
-            backgroundColor: c ? c.color : C.outline,
+            backgroundColor: c ? c.color : theme.colors.outline,
             borderTopLeftRadius: i === 0 ? radius : 0,
             borderBottomLeftRadius: i === 0 ? radius : 0,
             borderTopRightRadius: i === acts.length - 1 ? radius : 0,
@@ -37,7 +39,7 @@ export function RatioBar({ acts, cats = {}, height = 22, radius = 8 }: RatioBarP
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   bar: { flexDirection: 'row', overflow: 'hidden', backgroundColor: C.surfaceHi },
   segment: { alignItems: 'center', justifyContent: 'center' },
   pct: { fontSize: 10.5, fontWeight: '800', color: '#0b0c0f' },

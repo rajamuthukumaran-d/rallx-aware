@@ -2,8 +2,7 @@ import { useState, useMemo, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
-import { C } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 import { localDateISO } from '@/utils/slotUtils';
 
 interface DatePickerSheetProps {
@@ -41,6 +40,7 @@ function parseView(dateISO: string): ViewState {
 }
 
 export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: DatePickerSheetProps) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const todayISO = useMemo(() => localDateISO(new Date()), [open]);
@@ -92,7 +92,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
       <View style={styles.monthNav}>
         {pickerMode === null ? (
           <Pressable onPress={prevMonth} style={styles.navBtn}>
-            <Icon name="chevL" size={20} color={C.onVar} />
+            <Icon name="chevL" size={20} color={theme.colors.onVar} />
           </Pressable>
         ) : (
           <View style={styles.navBtn} />
@@ -106,7 +106,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
             <Text style={[styles.monthLabel, pickerMode === 'month' && { color: theme.accent }]}>
               {MONTH_NAMES[viewMonth]}
             </Text>
-            <Icon name="chevD" size={14} color={pickerMode === 'month' ? theme.accent : C.onVar} />
+            <Icon name="chevD" size={14} color={pickerMode === 'month' ? theme.accent : theme.colors.onVar} />
           </Pressable>
           <Pressable
             onPress={() => setView(v => ({ ...v, pickerMode: v.pickerMode === 'year' ? null : 'year' }))}
@@ -115,7 +115,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
             <Text style={[styles.monthLabel, pickerMode === 'year' && { color: theme.accent }]}>
               {viewYear}
             </Text>
-            <Icon name="chevD" size={14} color={pickerMode === 'year' ? theme.accent : C.onVar} />
+            <Icon name="chevD" size={14} color={pickerMode === 'year' ? theme.accent : theme.colors.onVar} />
           </Pressable>
         </View>
 
@@ -126,13 +126,12 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
             disabled={atFutureLimit}
             accessibilityLabel="Next month"
           >
-            <Icon name="chevR" size={20} color={atFutureLimit ? C.onFaint : C.onVar} />
+            <Icon name="chevR" size={20} color={atFutureLimit ? theme.colors.onFaint : theme.colors.onVar} />
           </Pressable>
         ) : (
           <View style={styles.navBtn} />
         )}
       </View>
-
       {/* Calendar grid — only shown when no picker is active */}
       {pickerMode === null && (
         <>
@@ -174,7 +173,6 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
           ))}
         </>
       )}
-
       {/* Month picker list */}
       {pickerMode === 'month' && (
         <ScrollView
@@ -195,7 +193,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
                 <Text style={[
                   styles.pickerRowText,
                   isSelected && styles.pickerRowTextSelected,
-                  isDisabled && { color: C.onFaint },
+                  isDisabled && { color: theme.colors.onFaint },
                 ]}>
                   {name}
                 </Text>
@@ -204,7 +202,6 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
           })}
         </ScrollView>
       )}
-
       {/* Year picker — ScrollView avoids VirtualizedList-in-ScrollView warning */}
       {pickerMode === 'year' && (
         <ScrollView
@@ -235,7 +232,6 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
           })}
         </ScrollView>
       )}
-
       {/* Today button */}
       <Pressable
         style={[styles.todayBtn, { backgroundColor: theme.accent }]}
@@ -251,7 +247,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   monthNav: {
     flexDirection: 'row',
     alignItems: 'center',

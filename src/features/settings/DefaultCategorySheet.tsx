@@ -1,8 +1,8 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
-import { C, cardStyle } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 import { useCategories } from '@/db/CategoryContext';
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export function DefaultCategorySheet({ open, onClose }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats, defaultCatId, setDefault, clearDefault } = useCategories();
 
@@ -29,14 +30,14 @@ export function DefaultCategorySheet({ open, onClose }: Props) {
             <Text style={styles.sub}>Pre-selected when logging a new entry</Text>
           </View>
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
+            <Icon name="close" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
 
         {defaultCatId !== null && (
           <Pressable onPress={() => { clearDefault(); onClose(); }}
             style={styles.clearBtn}>
-            <Icon name="close" size={15} color={C.onVar} />
+            <Icon name="close" size={15} color={theme.colors.onVar} />
             <Text style={styles.clearTxt}>Clear default</Text>
           </Pressable>
         )}
@@ -60,7 +61,7 @@ export function DefaultCategorySheet({ open, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
   sub: { fontSize: 12.5, color: C.onVar, marginTop: 1 },

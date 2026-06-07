@@ -1,10 +1,10 @@
+import { useTheme, useStyles } from "@/hooks/use-theme";
 /* eslint-disable react-hooks/refs */
 import React, { useRef, useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { Activity } from '@/data/mock-data';
 import type { Category } from '@/db/schema';
-import { C } from '@/constants/theme';
 
 type CatMap = Record<string, Category>;
 const MIN = 0.06;
@@ -16,6 +16,8 @@ interface RatioEditorProps {
 }
 
 export function RatioEditor({ acts, cats = {}, onChange }: RatioEditorProps) {
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
   const [width, setWidth] = useState(300);
   const containerRef = useRef<View>(null);
   const containerPageX = useRef(0);
@@ -80,7 +82,7 @@ export function RatioEditor({ acts, cats = {}, onChange }: RatioEditorProps) {
               const c = cats[a.cat];
               return (
                 <View key={i} style={[styles.segment, {
-                  flex: a.ratio, backgroundColor: c ? c.color : C.outline,
+                  flex: a.ratio, backgroundColor: c ? c.color : theme.colors.outline,
                   borderTopLeftRadius: i === 0 ? 12 : 0,
                   borderBottomLeftRadius: i === 0 ? 12 : 0,
                   borderTopRightRadius: i === acts.length - 1 ? 12 : 0,
@@ -106,7 +108,7 @@ export function RatioEditor({ acts, cats = {}, onChange }: RatioEditorProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { height: 40, borderRadius: 12, overflow: 'hidden', backgroundColor: C.surfaceHi },
   segment: { alignItems: 'center', justifyContent: 'center' },
   segLabel: { fontSize: 12, fontWeight: '800', color: '#0b0c0f' },

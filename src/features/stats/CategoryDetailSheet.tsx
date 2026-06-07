@@ -4,8 +4,7 @@ import {
 } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { EntryCard } from '@/components/EntryCard';
-import { C } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 import { useCategoryEntries } from '@/hooks/use-category-entries';
 import type { Category } from '@/db/schema';
 
@@ -18,6 +17,7 @@ interface Props {
 }
 
 export function CategoryDetailSheet({ open, onClose, catId, range, CAT }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { groups, loading } = useCategoryEntries(catId, range);
 
@@ -73,7 +73,7 @@ export function CategoryDetailSheet({ open, onClose, catId, range, CAT }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { paddingHorizontal: 20, paddingBottom: 24 },
   header: {
     flexDirection: 'row',

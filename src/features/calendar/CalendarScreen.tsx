@@ -5,8 +5,8 @@ import { Icon } from '@/components/Icon';
 import { DayDetailSheet } from './DayDetailSheet';
 import { DatePickerSheet } from '@/features/home/DatePickerSheet';
 import { useCalendarData } from '@/hooks/use-calendar';
-import { C, cardStyle, BottomTabInset } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle, BottomTabInset } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 import { type EntryWithActivities } from '@/db/entryRepository';
 import { localDateISO } from '@/utils/slotUtils';
 
@@ -21,6 +21,7 @@ function getDaysInMonth(year: number, month: number) {
 }
 
 export function CalendarScreen() {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const CELL_SIZE = Math.floor((screenWidth - 32 - 6 * 7) / 7);
@@ -65,11 +66,11 @@ export function CalendarScreen() {
   }, [dayData, daysInMonth, isCurrentMonth, todayDate]);
 
   function getDayStyle(d: number) {
-    if (isCurrentMonth && d > todayDate) return { bg: 'transparent', fg: C.onFaint, future: true };
+    if (isCurrentMonth && d > todayDate) return { bg: 'transparent', fg: theme.colors.onFaint, future: true };
     const avg = dayData[d];
-    if (avg === undefined) return { bg: C.surfaceLow, fg: C.onVar, future: false };
-    if (avg > 3) return { bg: C.greenDim, fg: '#6fe0b6', dot: C.green, future: false };
-    return { bg: C.redDim, fg: '#f0908f', dot: C.red, future: false };
+    if (avg === undefined) return { bg: theme.colors.surfaceLow, fg: theme.colors.onVar, future: false };
+    if (avg > 3) return { bg: theme.colors.greenDim, fg: '#6fe0b6', dot: theme.colors.green, future: false };
+    return { bg: theme.colors.redDim, fg: '#f0908f', dot: theme.colors.red, future: false };
   }
 
   return (
@@ -77,17 +78,16 @@ export function CalendarScreen() {
       <Header title="Calendar" subtitle={`${MONTH_NAMES[month - 1]} ${year}`}
         action={
           <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-            <Pressable style={styles.iconBtn} onPress={prevMonth}><Icon name="chevL" size={22} color={C.onVar} /></Pressable>
-            <Pressable style={styles.iconBtn} onPress={() => setShowDatePicker(true)}><Icon name="cal" size={22} color={C.onVar} /></Pressable>
-            <Pressable style={styles.iconBtn} onPress={nextMonth}><Icon name="chevR" size={22} color={C.onVar} /></Pressable>
+            <Pressable style={styles.iconBtn} onPress={prevMonth}><Icon name="chevL" size={22} color={theme.colors.onVar} /></Pressable>
+            <Pressable style={styles.iconBtn} onPress={() => setShowDatePicker(true)}><Icon name="cal" size={22} color={theme.colors.onVar} /></Pressable>
+            <Pressable style={styles.iconBtn} onPress={nextMonth}><Icon name="chevR" size={22} color={theme.colors.onVar} /></Pressable>
           </View>
         } />
-
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BottomTabInset + 40 }}>
         <View style={[cardStyle(theme), styles.summary]}>
-          <SummaryStat dot={C.green} value={summary.prod.toString()} label="Productive" />
+          <SummaryStat dot={theme.colors.green} value={summary.prod.toString()} label="Productive" />
           <View style={styles.divider} />
-          <SummaryStat dot={C.red} value={summary.low.toString()} label="Low" />
+          <SummaryStat dot={theme.colors.red} value={summary.low.toString()} label="Low" />
           <View style={styles.divider} />
           <SummaryStat icon="flame" value={summary.streak.toString()} label="Streak" accent={theme.accent} />
         </View>
@@ -125,12 +125,11 @@ export function CalendarScreen() {
         </View>
 
         <View style={styles.legend}>
-          <LegendItem sw={C.greenDim} fg="#6fe0b6" label="Productive" />
-          <LegendItem sw={C.redDim} fg="#f0908f" label="Low" />
-          <LegendItem sw={C.surfaceLow} fg={C.onVar} label="No data" />
+          <LegendItem sw={theme.colors.greenDim} fg="#6fe0b6" label="Productive" />
+          <LegendItem sw={theme.colors.redDim} fg="#f0908f" label="Low" />
+          <LegendItem sw={theme.colors.surfaceLow} fg={theme.colors.onVar} label="No data" />
         </View>
       </ScrollView>
-
       <DayDetailSheet
         open={!!daySheet}
         onClose={() => setDaySheet(null)}
@@ -140,7 +139,6 @@ export function CalendarScreen() {
         avg={daySheet?.avg ?? null}
         entries={daySheet?.entries ?? []}
       />
-
       <DatePickerSheet
         open={showDatePicker}
         onClose={() => setShowDatePicker(false)}
@@ -158,6 +156,7 @@ export function CalendarScreen() {
 }
 
 function SummaryStat({ dot, icon, value, label, accent }: any) {
+  const styles = useStyles(createStyles);
   return (
     <View style={styles.statCol}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -171,15 +170,17 @@ function SummaryStat({ dot, icon, value, label, accent }: any) {
 }
 
 function LegendItem({ sw, fg, label }: { sw: string; fg: string; label: string }) {
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
       <View style={[styles.legendSw, { backgroundColor: sw, borderColor: fg + '44' }]} />
-      <Text style={{ fontSize: 12, color: C.onVar }}>{label}</Text>
+      <Text style={{ fontSize: 12, color: theme.colors.onVar }}>{label}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   summary: { padding: 13, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
