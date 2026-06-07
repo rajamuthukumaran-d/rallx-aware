@@ -51,7 +51,7 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
             <Pressable key={r} onPress={() => setRepeat(r)}
               style={[styles.repeatBtn, {
                 borderColor: repeat === r ? theme.accent : theme.colors.outline,
-                backgroundColor: repeat === r ? theme.accent + '1f' : 'transparent',
+                backgroundColor: repeat === r ? theme.accentFaint : 'transparent',
               }]}>
               <Text style={[styles.repeatTxt, { color: repeat === r ? theme.accent : theme.colors.onVar }]}>{r}</Text>
             </Pressable>

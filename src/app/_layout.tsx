@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useColorScheme, PlatformColor } from 'react-native';
 import { Tabs } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,7 +10,10 @@ import { EntryProvider } from '@/db/EntryContext';
 import { Theme, DEFAULT_ACCENT, ColorScheme, darkColors, lightColors, blackColors } from '@/constants/theme';
 import { usePreference } from '@/hooks/use-preference';
 import { Icon, IconName } from '@/components/Icon';
-import { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
+type NavBarProps = {
+  state: { index: number };
+  navigation: { navigate: (name: string) => void };
+};
 
 const TABS: { name: string; icon: IconName; label: string }[] = [
   { name: 'index',    icon: 'home',     label: 'Home' },
@@ -20,7 +23,7 @@ const TABS: { name: string; icon: IconName; label: string }[] = [
   { name: 'settings', icon: 'settings', label: 'Settings' },
 ];
 
-function NavBar({ state, navigation }: BottomTabBarProps) {
+function NavBar({ state, navigation }: NavBarProps) {
   const navStyles = useStyles(createNavStyles);
   const theme = useTheme();
 
@@ -89,21 +92,24 @@ export default function RootLayout() {
 
   let finalAccent = themeAccent;
   let finalAccentBg = themeAccent + '33';
+  let finalAccentFaint = themeAccent + '20';
 
   if (useSystemAccent && Platform.OS === 'android') {
     finalAccent = PlatformColor('@android:color/system_accent1_500') as unknown as string;
     finalAccentBg = PlatformColor(resolvedScheme === 'light' ? '@android:color/system_accent1_100' : '@android:color/system_accent1_800') as unknown as string;
+    finalAccentFaint = PlatformColor(resolvedScheme === 'light' ? '@android:color/system_accent1_50' : '@android:color/system_accent1_900') as unknown as string;
   }
 
-  const theme: Theme = { 
-    accent: finalAccent, 
+  const theme = useMemo<Theme>(() => ({
+    accent: finalAccent,
     accentBg: finalAccentBg,
-    colorScheme, 
-    useSystemAccent, 
+    accentFaint: finalAccentFaint,
+    colorScheme,
+    useSystemAccent,
     colors,
-    cardStyle: 'filled', 
-    density: 'comfortable' 
-  };
+    cardStyle: 'filled',
+    density: 'comfortable',
+  }), [finalAccent, finalAccentBg, finalAccentFaint, colorScheme, useSystemAccent, colors]);
 
   if (!fontsLoaded) return null;
 

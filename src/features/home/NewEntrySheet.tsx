@@ -219,8 +219,8 @@ export function NewEntrySheet({
                 style={[
                   styles.layoutToggle,
                   {
-                    backgroundColor: theme.accent + "22",
-                    borderColor: theme.accent + "44",
+                    backgroundColor: theme.accentFaint,
+                    borderColor: theme.accentBg,
                   },
                 ]}
               >

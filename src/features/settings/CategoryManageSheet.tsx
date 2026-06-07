@@ -112,7 +112,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                 />
                 {isDirty && (
                   <Pressable onPress={() => confirmEdit(c.id)}
-                    style={[styles.iconBtn, { backgroundColor: theme.accent + '26' }]}>
+                    style={[styles.iconBtn, { backgroundColor: theme.accentFaint }]}>
                     <Icon name="check" size={18} color={theme.accent} />
                   </Pressable>
                 )}
@@ -145,7 +145,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                 style={styles.nameInput}
               />
               <Pressable onPress={confirmPending}
-                style={[styles.iconBtn, { backgroundColor: pending.name.trim() ? theme.accent + '26' : 'transparent' }]}>
+                style={[styles.iconBtn, { backgroundColor: pending.name.trim() ? theme.accentFaint : 'transparent' }]}>
                 <Icon name="check" size={18} color={pending.name.trim() ? theme.accent : theme.colors.onFaint} />
               </Pressable>
             </View>

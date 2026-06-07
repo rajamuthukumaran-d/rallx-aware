@@ -29,7 +29,7 @@ export function PomodoroScreen() {
           </Pressable>
         } />
       <View style={styles.body}>
-        <View style={[styles.phasePill, { backgroundColor: isBreak ? theme.colors.greenDim : theme.accent + '22' }]}>
+        <View style={[styles.phasePill, { backgroundColor: isBreak ? theme.colors.greenDim : theme.accentFaint }]}>
           <View style={[styles.pulseDot, { backgroundColor: isBreak ? theme.colors.green : theme.accent }]} />
           <Text style={[styles.phaseText, { color: isBreak ? theme.colors.green : theme.accent }]}>
             {isBreak ? 'Break' : 'Work Session'} — Cycle {cycle} of {totalCycles}
@@ -52,7 +52,7 @@ export function PomodoroScreen() {
       </View>
       <View style={{ paddingHorizontal: 16, paddingBottom: BottomTabInset + 24 }}>
         <View style={[cardStyle(theme), styles.configCard]}>
-          <View style={[styles.configIcon, { backgroundColor: theme.accent + '1f' }]}>
+          <View style={[styles.configIcon, { backgroundColor: theme.accentFaint }]}>
             <Icon name="timer" size={22} color={theme.accent} />
           </View>
           <View style={{ flex: 1 }}>

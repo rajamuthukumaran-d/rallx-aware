@@ -9,7 +9,7 @@ import { ReminderSheet, ReminderValue } from './ReminderSheet';
 import { ThemeSheet } from './ThemeSheet';
 import { AccentSheet } from './AccentSheet';
 import { useCategories } from '@/db/CategoryContext';
-import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES } from '@/constants/theme';
+import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { usePreference } from '@/hooks/use-preference';
 
@@ -27,10 +27,9 @@ export function SettingsScreen() {
 
   const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent']);
 
-  const themeLabel = (prefs['theme_colorScheme'] as string) ?? 'dark';
-  const themeLabelCapitalized = themeLabel.charAt(0).toUpperCase() + themeLabel.slice(1);
-  const currentAccent = (prefs['theme_accent'] as string) ?? theme.accent;
-  const useSystemAccent = (prefs['theme_systemAccent'] as boolean) ?? true;
+  const themeLabelCapitalized = theme.colorScheme.charAt(0).toUpperCase() + theme.colorScheme.slice(1);
+  const storedAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
+  const accentDotColor = (theme.useSystemAccent && Platform.OS === 'android') ? theme.accent : storedAccent;
 
   const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
   const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? 'None';
@@ -40,7 +39,7 @@ export function SettingsScreen() {
       <Header title="Settings" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BottomTabInset + 40 }}>
         <View style={[cardStyle(theme), styles.profile]}>
-          <View style={[styles.avatar, { backgroundColor: theme.accent + '33' }]}>
+          <View style={[styles.avatar, { backgroundColor: theme.accentBg }]}>
             <Text style={styles.avatarTxt}>JM</Text>
           </View>
           <View style={{ flex: 1 }}>
@@ -77,8 +76,8 @@ export function SettingsScreen() {
         </Pressable>
 
         <Pressable onPress={() => setAccentSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
-          <RowText label="Accent Color" sub={useSystemAccent && Platform.OS === 'android' ? 'Match System' : (ACCENT_NAMES[currentAccent] || 'Custom')} />
-          <View style={[styles.accentDot, { backgroundColor: currentAccent }]} />
+          <RowText label="Accent Color" sub={theme.useSystemAccent && Platform.OS === 'android' ? 'Match System' : (ACCENT_NAMES[storedAccent] || 'Custom')} />
+          <View style={[styles.accentDot, { backgroundColor: accentDotColor }]} />
         </Pressable>
         <View style={[cardStyle(theme), styles.row]}>
           <RowText label="Week starts on" sub="Monday" />
@@ -98,8 +97,8 @@ export function SettingsScreen() {
       <ThemeSheet open={themeSheet} onClose={() => setThemeSheet(false)}
         value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'dark'} onSelect={(v) => set('theme_colorScheme', v)} />
       <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}
-        value={currentAccent} onSelect={(v) => { set('theme_accent', v); set('theme_systemAccent', false); }}
-        useSystemAccent={useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />
+        value={storedAccent} onSelect={(v) => { set('theme_accent', v); set('theme_systemAccent', false); }}
+        useSystemAccent={theme.useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />
     </View>
   );
 }

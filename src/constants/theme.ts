@@ -97,6 +97,7 @@ export type ColorScheme = 'dark' | 'light' | 'system' | 'black';
 export interface Theme {
   accent: string;
   accentBg: string;
+  accentFaint: string;
   colorScheme: ColorScheme;
   useSystemAccent: boolean;
   cardStyle: CardStyle;
