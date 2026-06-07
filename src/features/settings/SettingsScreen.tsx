@@ -1,16 +1,20 @@
 import { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native';
 import { Header } from '@/components/Header';
 import { Toggle } from '@/components/Toggle';
 import { Icon } from '@/components/Icon';
 import { CategoryManageSheet } from './CategoryManageSheet';
 import { DefaultCategorySheet } from './DefaultCategorySheet';
 import { ReminderSheet, ReminderValue } from './ReminderSheet';
+import { ThemeSheet } from './ThemeSheet';
+import { AccentSheet } from './AccentSheet';
 import { useCategories } from '@/db/CategoryContext';
-import { C, cardStyle, BottomTabInset } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
+import { usePreference } from '@/hooks/use-preference';
 
 export function SettingsScreen() {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats, defaultCatId } = useCategories();
   const [reminderOn, setReminderOn] = useState(true);
@@ -18,6 +22,14 @@ export function SettingsScreen() {
   const [catSheet, setCatSheet] = useState(false);
   const [defaultCatSheet, setDefaultCatSheet] = useState(false);
   const [reminderSheet, setReminderSheet] = useState(false);
+  const [themeSheet, setThemeSheet] = useState(false);
+  const [accentSheet, setAccentSheet] = useState(false);
+
+  const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent']);
+
+  const themeLabelCapitalized = theme.colorScheme.charAt(0).toUpperCase() + theme.colorScheme.slice(1);
+  const storedAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
+  const accentDotColor = (theme.useSystemAccent && Platform.OS === 'android') ? theme.accent : storedAccent;
 
   const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
   const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? 'None';
@@ -27,7 +39,7 @@ export function SettingsScreen() {
       <Header title="Settings" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BottomTabInset + 40 }}>
         <View style={[cardStyle(theme), styles.profile]}>
-          <View style={[styles.avatar, { backgroundColor: theme.accent + '33' }]}>
+          <View style={[styles.avatar, { backgroundColor: theme.accentBg }]}>
             <Text style={styles.avatarTxt}>JM</Text>
           </View>
           <View style={{ flex: 1 }}>
@@ -44,48 +56,59 @@ export function SettingsScreen() {
         <Pressable onPress={() => reminderOn && setReminderSheet(true)}
           style={[cardStyle(theme), styles.row, styles.rowBtn]}>
           <RowText label="Reminder time" sub={`${fmtTime} · ${reminder.repeat}`} dim={!reminderOn} />
-          <Icon name="chevR" size={20} color={C.onFaint} />
+          <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
 
         <SectionLabel accent={theme.accent}>Journaling</SectionLabel>
         <Pressable onPress={() => setCatSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
           <RowText label="Manage categories" sub={`${cats.length} categories`} />
-          <Icon name="chevR" size={20} color={C.onFaint} />
+          <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
         <Pressable onPress={() => setDefaultCatSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
           <RowText label="Default category" sub={defLabel} />
-          <Icon name="chevR" size={20} color={C.onFaint} />
+          <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
 
         <SectionLabel accent={theme.accent}>Appearance</SectionLabel>
-        <View style={[cardStyle(theme), styles.row]}>
-          <RowText label="Theme" sub="Dark" />
-          <Icon name="chevR" size={20} color={C.onFaint} />
-        </View>
+        <Pressable onPress={() => setThemeSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Theme" sub={themeLabelCapitalized} />
+          <Icon name="chevR" size={20} color={theme.colors.onFaint} />
+        </Pressable>
+
+        <Pressable onPress={() => setAccentSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Accent Color" sub={theme.useSystemAccent && Platform.OS === 'android' ? 'Match System' : (ACCENT_NAMES[storedAccent] || 'Custom')} />
+          <View style={[styles.accentDot, { backgroundColor: accentDotColor }]} />
+        </Pressable>
         <View style={[cardStyle(theme), styles.row]}>
           <RowText label="Week starts on" sub="Monday" />
-          <Icon name="chevR" size={20} color={C.onFaint} />
+          <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </View>
 
         <SectionLabel accent={theme.accent}>Data</SectionLabel>
         <View style={[cardStyle(theme), styles.row]}>
           <RowText label="Backup & sync" sub="Connected" />
-          <Icon name="chevR" size={20} color={C.onFaint} />
+          <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </View>
       </ScrollView>
-
       <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)} />
       <DefaultCategorySheet open={defaultCatSheet} onClose={() => setDefaultCatSheet(false)} />
       <ReminderSheet open={reminderSheet} onClose={() => setReminderSheet(false)}
         value={reminder} onApply={setReminder} />
+      <ThemeSheet open={themeSheet} onClose={() => setThemeSheet(false)}
+        value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'dark'} onSelect={(v) => set('theme_colorScheme', v)} />
+      <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}
+        value={storedAccent} onSelect={(v) => { set('theme_accent', v); set('theme_systemAccent', false); }}
+        useSystemAccent={theme.useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />
     </View>
   );
 }
 
 function SectionLabel({ children, accent }: { children: string; accent: string }) {
+  const styles = useStyles(createStyles);
   return <Text style={[styles.sectionLabel, { color: accent }]}>{children}</Text>;
 }
 function RowText({ label, sub, dim }: { label: string; sub?: string; dim?: boolean }) {
+  const styles = useStyles(createStyles);
   return (
     <View style={[{ flex: 1 }, dim && { opacity: 0.45 }]}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -94,7 +117,7 @@ function RowText({ label, sub, dim }: { label: string; sub?: string; dim?: boole
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   profile: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 },
   avatar: { width: 50, height: 50, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
@@ -106,4 +129,5 @@ const styles = StyleSheet.create({
   rowBtn: { width: '100%' },
   rowLabel: { fontSize: 14.5, fontWeight: '600', color: C.onSurface },
   rowSub: { fontSize: 12.5, color: C.onVar, marginTop: 1 },
+  accentDot: { width: 16, height: 16, borderRadius: 8, marginRight: 4 },
 });

@@ -3,13 +3,14 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
-import { C, cardStyle } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 
 export interface ReminderValue { h: number; m: number; ampm: 'AM' | 'PM'; repeat: string; }
 interface Props { open: boolean; onClose: () => void; value: ReminderValue; onApply: (v: ReminderValue) => void; }
 
 export function ReminderSheet({ open, onClose, value, onApply }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const [h, setH] = useState(value.h);
   const [m, setM] = useState(value.m);
@@ -26,7 +27,7 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
         <View style={styles.header}>
           <Text style={styles.title}>Reminder time</Text>
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
+            <Icon name="close" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
 
@@ -37,8 +38,8 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
           <View style={styles.ampmGroup}>
             {(['AM', 'PM'] as const).map((p) => (
               <Pressable key={p} onPress={() => setAmpm(p)}
-                style={[styles.ampmBtn, { backgroundColor: ampm === p ? theme.accent : C.surfaceHi }]}>
-                <Text style={[styles.ampmTxt, { color: ampm === p ? '#fff' : C.onVar }]}>{p}</Text>
+                style={[styles.ampmBtn, { backgroundColor: ampm === p ? theme.accent : theme.colors.surfaceHi }]}>
+                <Text style={[styles.ampmTxt, { color: ampm === p ? '#fff' : theme.colors.onVar }]}>{p}</Text>
               </Pressable>
             ))}
           </View>
@@ -49,10 +50,10 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
           {['Every day', 'Weekdays', 'Weekends'].map((r) => (
             <Pressable key={r} onPress={() => setRepeat(r)}
               style={[styles.repeatBtn, {
-                borderColor: repeat === r ? theme.accent : C.outline,
-                backgroundColor: repeat === r ? theme.accent + '1f' : 'transparent',
+                borderColor: repeat === r ? theme.accent : theme.colors.outline,
+                backgroundColor: repeat === r ? theme.accentFaint : 'transparent',
               }]}>
-              <Text style={[styles.repeatTxt, { color: repeat === r ? theme.accent : C.onVar }]}>{r}</Text>
+              <Text style={[styles.repeatTxt, { color: repeat === r ? theme.accent : theme.colors.onVar }]}>{r}</Text>
             </Pressable>
           ))}
         </View>
@@ -67,6 +68,7 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
 }
 
 function TimeColumn({ value, up, down, accent }: { value: string; up: () => void; down: () => void; accent: string }) {
+  const styles = useStyles(createStyles);
   return (
     <View style={{ alignItems: 'center', gap: 4 }}>
       <Pressable onPress={up}>
@@ -80,7 +82,7 @@ function TimeColumn({ value, up, down, accent }: { value: string; up: () => void
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
   title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

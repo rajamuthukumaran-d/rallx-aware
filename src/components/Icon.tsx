@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleProp, ViewStyle } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 export type IconName =
@@ -43,14 +44,15 @@ interface IconProps {
   size?: number;
   color?: string;
   strokeWidth?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
-export function Icon({ name, size = 24, color = '#e5e6ec', strokeWidth = 2 }: IconProps) {
+export function Icon({ name, size = 24, color = '#e5e6ec', strokeWidth = 2, style }: IconProps) {
   const path = PATHS[name];
   const filled = name === 'play' || name === 'stop';
   const hasRing = name === 'timer';
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
       {hasRing && (
         <Circle cx={12} cy={14} r={8} fill="none" stroke={color}
           strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />

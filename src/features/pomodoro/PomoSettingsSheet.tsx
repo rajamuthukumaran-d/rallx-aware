@@ -4,13 +4,13 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Stepper } from '@/components/Stepper';
 import { Icon } from '@/components/Icon';
-import { C } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 
 interface Config { work: number; brk: number; cycles: number; }
 interface Props { open: boolean; onClose: () => void; config: Config; onApply: (c: Config) => void; }
 
 export function PomoSettingsSheet({ open, onClose, config, onApply }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const [work, setWork] = useState(config.work);
   const [brk, setBrk] = useState(config.brk);
@@ -24,7 +24,7 @@ export function PomoSettingsSheet({ open, onClose, config, onApply }: Props) {
         <View style={styles.header}>
           <Text style={styles.title}>Timer settings</Text>
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
+            <Icon name="close" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
         <Stepper label="Work" unit="min" value={work} setValue={setWork} min={5} max={60} step={5} />
@@ -39,7 +39,7 @@ export function PomoSettingsSheet({ open, onClose, config, onApply }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
   title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

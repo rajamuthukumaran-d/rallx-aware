@@ -4,8 +4,8 @@ import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { DeleteButton } from '@/components/DeleteButton';
 import { CAT_PALETTE } from '@/data/mock-data';
-import { C, cardStyle } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { cardStyle } from '@/constants/theme';
+import { useTheme, useStyles } from '@/hooks/use-theme';
 import { useCategories } from '@/db/CategoryContext';
 import type { Category } from '@/db/schema';
 
@@ -17,6 +17,7 @@ interface Props {
 type Draft = { icon: string; name: string; color: string };
 
 export function CategoryManageSheet({ open, onClose }: Props) {
+  const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats, addCat, updateCat, removeCat } = useCategories();
 
@@ -85,7 +86,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
             <Text style={styles.sub}>Tap the dot to cycle color</Text>
           </View>
           <Pressable onPress={handleClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
+            <Icon name="close" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
         <ScrollView style={{ marginTop: 14 }} contentContainerStyle={{ gap: 9 }} showsVerticalScrollIndicator={false}>
@@ -106,12 +107,12 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                   onChangeText={(v) => setDraft(c.id, { name: v })}
                   onSubmitEditing={() => confirmEdit(c.id)}
                   placeholder="Category name"
-                  placeholderTextColor={C.onFaint}
+                  placeholderTextColor={theme.colors.onFaint}
                   style={styles.nameInput}
                 />
                 {isDirty && (
                   <Pressable onPress={() => confirmEdit(c.id)}
-                    style={[styles.iconBtn, { backgroundColor: theme.accent + '26' }]}>
+                    style={[styles.iconBtn, { backgroundColor: theme.accentFaint }]}>
                     <Icon name="check" size={18} color={theme.accent} />
                   </Pressable>
                 )}
@@ -140,17 +141,17 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                 onChangeText={(v) => setPending((p) => p ? { ...p, name: v } : p)}
                 onSubmitEditing={confirmPending}
                 placeholder="Category name"
-                placeholderTextColor={C.onFaint}
+                placeholderTextColor={theme.colors.onFaint}
                 style={styles.nameInput}
               />
               <Pressable onPress={confirmPending}
-                style={[styles.iconBtn, { backgroundColor: pending.name.trim() ? theme.accent + '26' : 'transparent' }]}>
-                <Icon name="check" size={18} color={pending.name.trim() ? theme.accent : C.onFaint} />
+                style={[styles.iconBtn, { backgroundColor: pending.name.trim() ? theme.accentFaint : 'transparent' }]}>
+                <Icon name="check" size={18} color={pending.name.trim() ? theme.accent : theme.colors.onFaint} />
               </Pressable>
             </View>
           )}
         </ScrollView>
-        <Pressable onPress={add} style={[styles.addBtn, { borderColor: C.outline }]}>
+        <Pressable onPress={add} style={[styles.addBtn, { borderColor: theme.colors.outline }]}>
           <Icon name="plus" size={18} color={theme.accent} />
           <Text style={[styles.addTxt, { color: theme.accent }]}>Add category</Text>
         </Pressable>
@@ -159,7 +160,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
   sub: { fontSize: 12.5, color: C.onVar, marginTop: 1 },
