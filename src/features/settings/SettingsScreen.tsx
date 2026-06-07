@@ -38,7 +38,7 @@ export function SettingsScreen() {
     <View style={styles.container}>
       <Header title="Settings" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BottomTabInset + 40 }}>
-        <View style={[cardStyle(theme), styles.profile]}>
+        {/* <View style={[cardStyle(theme), styles.profile]}>
           <View style={[styles.avatar, { backgroundColor: theme.accentBg }]}>
             <Text style={styles.avatarTxt}>JM</Text>
           </View>
@@ -46,7 +46,7 @@ export function SettingsScreen() {
             <Text style={styles.name}>Jordan Maker</Text>
             <Text style={styles.email}>jordan@rallx.app · 142-day journal</Text>
           </View>
-        </View>
+        </View> */}
 
         <SectionLabel accent={theme.accent}>Notifications</SectionLabel>
         <View style={[cardStyle(theme), styles.row]}>
