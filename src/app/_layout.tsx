@@ -36,7 +36,6 @@ const SYS_ACCENT_FAINT_DARK = Platform.OS === 'android'
 const TABS: { name: string; icon: IconName; label: string }[] = [
   { name: 'index',    icon: 'home',     label: 'Home' },
   { name: 'stats',    icon: 'stats',    label: 'Stats' },
-  { name: 'pomodoro', icon: 'timer',    label: 'Pomodoro' },
   { name: 'calendar', icon: 'cal',      label: 'Calendar' },
   { name: 'settings', icon: 'settings', label: 'Settings' },
 ];
@@ -86,7 +85,6 @@ function AppShell() {
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="stats" />
-        <Tabs.Screen name="pomodoro" />
         <Tabs.Screen name="calendar" />
         <Tabs.Screen name="settings" />
       </Tabs>
