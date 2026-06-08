@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useTheme, useStyles } from "@/hooks/use-theme";
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -40,7 +41,7 @@ export function DeleteButton({ onDelete, size = 18, resetDelay = 2000 }: Props) 
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   btn: { width: 34, height: 34, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   armed: { backgroundColor: '#E5373780' },
 });

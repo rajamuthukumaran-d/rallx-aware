@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useTheme, useStyles } from "@/hooks/use-theme";
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -39,7 +40,7 @@ export function RatioBar({ acts, cats = {}, height = 22, radius = 8 }: RatioBarP
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   bar: { flexDirection: 'row', overflow: 'hidden', backgroundColor: C.surfaceHi },
   segment: { alignItems: 'center', justifyContent: 'center' },
   pct: { fontSize: 10.5, fontWeight: '800', color: '#0b0c0f' },

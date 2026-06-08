@@ -5,18 +5,13 @@ import { Icon } from '@/components/Icon';
 import { DayDetailSheet } from './DayDetailSheet';
 import { DatePickerSheet } from '@/features/home/DatePickerSheet';
 import { useCalendarData } from '@/hooks/use-calendar';
-import { cardStyle, BottomTabInset } from '@/constants/theme';
+import { cardStyle, BottomTabInset, ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { type EntryWithActivities } from '@/db/entryRepository';
 import { localDateISO } from '@/utils/slotUtils';
 import { usePreference } from '@/hooks/use-preference';
 import { type WeekStart } from '@/features/settings/WeekStartSheet';
-
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+import { MONTH_NAMES, weekStartOffset } from '@/utils/calendarUtils';
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month, 0).getDate();
@@ -40,8 +35,7 @@ export function CalendarScreen() {
     ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
     : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-  const firstDay = new Date(year, month - 1, 1).getDay();
-  const startOffset = weekStartsOn === 'Monday' ? (firstDay + 6) % 7 : firstDay;
+  const startOffset = weekStartOffset(year, month - 1, weekStartsOn);
 
   const { dayData, entriesByDay } = useCalendarData(year, month);
 
@@ -195,7 +189,7 @@ function LegendItem({ sw, fg, label }: { sw: string; fg: string; label: string }
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   summary: { padding: 13, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },

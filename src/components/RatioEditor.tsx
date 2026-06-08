@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useTheme, useStyles } from "@/hooks/use-theme";
 /* eslint-disable react-hooks/refs */
 import React, { useRef, useState, useEffect } from 'react';
@@ -108,7 +109,7 @@ export function RatioEditor({ acts, cats = {}, onChange }: RatioEditorProps) {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { height: 40, borderRadius: 12, overflow: 'hidden', backgroundColor: C.surfaceHi },
   segment: { alignItems: 'center', justifyContent: 'center' },
   segLabel: { fontSize: 12, fontWeight: '800', color: '#0b0c0f' },

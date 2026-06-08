@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useTheme, useStyles } from "@/hooks/use-theme";
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
@@ -17,7 +18,7 @@ export function ProdDots({ value, accent, size = 8 }: ProdDotsProps) {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: {},
 });

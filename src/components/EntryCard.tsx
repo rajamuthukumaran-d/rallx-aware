@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { getCatMap } from '@/data/mock-data';
 import { useCategories } from '@/db/CategoryContext';
-import { cardStyle, dm } from '@/constants/theme';
+import { cardStyle, dm , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { CategoryChip } from '@/components/CategoryChip';
 import { ProdDots } from '@/components/ProdDots';
@@ -64,7 +64,7 @@ export function EntryCard({ entry, onPress, onLongPress, selected, selecting }: 
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   slot: { fontSize: 12.5, fontWeight: '600', color: C.onVar, letterSpacing: 0.2 },

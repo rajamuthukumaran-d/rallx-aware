@@ -10,7 +10,7 @@ import { ThemeSheet } from './ThemeSheet';
 import { AccentSheet } from './AccentSheet';
 import { WeekStartSheet, type WeekStart } from './WeekStartSheet';
 import { useCategories } from '@/db/CategoryContext';
-import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT } from '@/constants/theme';
+import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { usePreference } from '@/hooks/use-preference';
 
@@ -122,7 +122,7 @@ function RowText({ label, sub, dim }: { label: string; sub?: string; dim?: boole
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   profile: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 },
   avatar: { width: 50, height: 50, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
