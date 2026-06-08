@@ -5,16 +5,13 @@ import { Icon } from '@/components/Icon';
 import { DayDetailSheet } from './DayDetailSheet';
 import { DatePickerSheet } from '@/features/home/DatePickerSheet';
 import { useCalendarData } from '@/hooks/use-calendar';
-import { cardStyle, BottomTabInset } from '@/constants/theme';
+import { cardStyle, BottomTabInset, ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { type EntryWithActivities } from '@/db/entryRepository';
 import { localDateISO } from '@/utils/slotUtils';
-
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+import { usePreference } from '@/hooks/use-preference';
+import { type WeekStart } from '@/features/settings/WeekStartSheet';
+import { MONTH_NAMES, weekStartOffset } from '@/utils/calendarUtils';
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month, 0).getDate();
@@ -30,6 +27,15 @@ export function CalendarScreen() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1; // 1-12
+
+  const { prefs } = usePreference(['theme_weekStart']);
+  const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
+
+  const WEEKDAYS = weekStartsOn === 'Monday'
+    ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+    : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+  const startOffset = weekStartOffset(year, month - 1, weekStartsOn);
 
   const { dayData, entriesByDay } = useCalendarData(year, month);
 
@@ -94,11 +100,14 @@ export function CalendarScreen() {
 
         <View style={styles.weekHeader}>
           {WEEKDAYS.map((w, i) => (
-            <Text key={i} style={[styles.weekDay, { width: CELL_SIZE }]}>{w}</Text>
+            <Text key={`wh-${i}`} style={[styles.weekDay, { width: CELL_SIZE }]}>{w}</Text>
           ))}
         </View>
 
         <View style={styles.grid}>
+          {Array.from({ length: startOffset }).map((_, i) => (
+            <View key={`empty-${i}`} style={{ width: CELL_SIZE, height: CELL_SIZE }} />
+          ))}
           {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
             const s = getDayStyle(d);
             const isToday = isCurrentMonth && d === todayDate;
@@ -180,7 +189,7 @@ function LegendItem({ sw, fg, label }: { sw: string; fg: string; label: string }
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   summary: { padding: 13, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },

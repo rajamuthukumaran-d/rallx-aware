@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { cardStyle as cs } from '@/constants/theme';
+import { cardStyle as cs , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 
 interface StepperProps {
@@ -31,7 +31,7 @@ export function Stepper({ label, unit, value, setValue, min, max, step }: Steppe
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   row: { padding: 12, flexDirection: 'row', alignItems: 'center', marginBottom: 11 },
   label: { flex: 1, fontSize: 15, fontWeight: '600', color: C.onSurface },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 14 },

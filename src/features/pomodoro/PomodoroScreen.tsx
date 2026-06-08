@@ -5,7 +5,7 @@ import { Icon, IconName } from '@/components/Icon';
 import { ProgressRing } from '@/components/ProgressRing';
 import { PomoSettingsSheet } from './PomoSettingsSheet';
 import { usePomodoro } from './use-pomodoro';
-import { cardStyle, BottomTabInset } from '@/constants/theme';
+import { cardStyle, BottomTabInset , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 
 export function PomodoroScreen() {
@@ -83,7 +83,7 @@ function RoundBtn({ icon, label, onPress }: { icon: IconName; label: string; onP
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 30 },

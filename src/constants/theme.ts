@@ -57,7 +57,7 @@ export const blackColors: ThemeColors = {
   red:        '#E02424',
   redDim:     '#3d1a1c',
   error:      '#F45B8B',
-  backdrop:   'rgba(50, 50, 50, 0.5)',
+  backdrop:   'rgba(0, 0, 0, 0.6)',
 };
 
 export const lightColors: ThemeColors = {

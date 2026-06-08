@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useTheme, useStyles } from "@/hooks/use-theme";
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -25,7 +26,7 @@ export function Toggle({ on, accent, onPress }: ToggleProps) {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   track: { width: 46, height: 27, borderRadius: 999, position: 'relative' },
   thumb: { position: 'absolute', top: 3, width: 21, height: 21, borderRadius: 999, backgroundColor: '#fff' },
 });

@@ -1,6 +1,6 @@
 import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
-import { ACCENTS } from "@/constants/theme";
+import { ACCENTS , ThemeColors } from "@/constants/theme";
 import { useStyles, useTheme } from "@/hooks/use-theme";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -106,7 +106,7 @@ export function AccentSheet({
   );
 }
 
-const createStyles = (C: any) =>
+const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     header: {
       flexDirection: "row",

@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { getStatsByRange, getAvgProdByRange } from '@/db/statsRepository';
 import { useCategories } from '@/db/CategoryContext';
 import { getRangeBounds } from '@/utils/range-bounds';
+import { usePreference } from '@/hooks/use-preference';
 
 export type StatsResult = {
   donutData:   { cat: string; hours: number }[];
@@ -25,6 +26,8 @@ const EMPTY: Omit<StatsResult, 'loading'> = {
 
 export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
   const { cats } = useCategories();
+  const { prefs } = usePreference(['theme_weekStart']);
+  const weekStart = (prefs['theme_weekStart'] as 'Monday' | 'Sunday') || 'Monday';
   const [data, setData] = useState<Omit<StatsResult, 'loading'>>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -47,7 +50,7 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
       setData(EMPTY);
       setLoading(true);
       try {
-        const [start, end, prevStart, prevEnd] = getRangeBounds(range);
+        const [start, end, prevStart, prevEnd] = getRangeBounds(range, weekStart);
         const [rows, avgProdValue, prevAvgProdValue] = await Promise.all([
           getStatsByRange(start, end),
           getAvgProdByRange(start, end),
@@ -89,7 +92,7 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
     return () => {
       cancelled = true;
     };
-  }, [range, refreshKey, cats]);
+  }, [range, refreshKey, cats, weekStart]);
 
   return { ...data, loading };
 }

@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { Icon } from "@/components/Icon";
 import { useTheme, useStyles } from "@/hooks/use-theme";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -29,7 +30,7 @@ export function SelectionBar({ count, onCancel, onLog }: Props) {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   bar: {
     position: "absolute",
     left: 16,

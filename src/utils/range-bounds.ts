@@ -6,7 +6,7 @@ export function toLocalISO(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-export function getRangeBounds(range: 'today' | 'week' | 'month'): [string, string, string, string] {
+export function getRangeBounds(range: 'today' | 'week' | 'month', weekStart: 'Monday' | 'Sunday' = 'Monday'): [string, string, string, string] {
   const now = new Date();
 
   if (range === 'today') {
@@ -21,15 +21,20 @@ export function getRangeBounds(range: 'today' | 'week' | 'month'): [string, stri
 
   if (range === 'week') {
     const day = now.getDay();
-    const diffToMonday = day === 0 ? -6 : 1 - day;
-    const monday = new Date(now);
-    monday.setDate(now.getDate() + diffToMonday);
-    monday.setHours(0, 0, 0, 0);
-    const nextMonday = new Date(monday);
-    nextMonday.setDate(monday.getDate() + 7);
-    const prevMonday = new Date(monday);
-    prevMonday.setDate(monday.getDate() - 7);
-    return [toLocalISO(monday), toLocalISO(nextMonday), toLocalISO(prevMonday), toLocalISO(monday)];
+    let diffToStart = 0;
+    if (weekStart === 'Monday') {
+      diffToStart = day === 0 ? -6 : 1 - day;
+    } else {
+      diffToStart = -day;
+    }
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() + diffToStart);
+    startOfWeek.setHours(0, 0, 0, 0);
+    const nextStart = new Date(startOfWeek);
+    nextStart.setDate(startOfWeek.getDate() + 7);
+    const prevStart = new Date(startOfWeek);
+    prevStart.setDate(startOfWeek.getDate() - 7);
+    return [toLocalISO(startOfWeek), toLocalISO(nextStart), toLocalISO(prevStart), toLocalISO(startOfWeek)];
   }
 
   // month

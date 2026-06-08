@@ -8,8 +8,9 @@ import { DefaultCategorySheet } from './DefaultCategorySheet';
 import { ReminderSheet, ReminderValue } from './ReminderSheet';
 import { ThemeSheet } from './ThemeSheet';
 import { AccentSheet } from './AccentSheet';
+import { WeekStartSheet, type WeekStart } from './WeekStartSheet';
 import { useCategories } from '@/db/CategoryContext';
-import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT } from '@/constants/theme';
+import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { usePreference } from '@/hooks/use-preference';
 
@@ -24,8 +25,10 @@ export function SettingsScreen() {
   const [reminderSheet, setReminderSheet] = useState(false);
   const [themeSheet, setThemeSheet] = useState(false);
   const [accentSheet, setAccentSheet] = useState(false);
+  const [weekStartSheet, setWeekStartSheet] = useState(false);
 
-  const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent']);
+  const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent', 'theme_weekStart']);
+  const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
 
   const themeLabelCapitalized = theme.colorScheme.charAt(0).toUpperCase() + theme.colorScheme.slice(1);
   const storedAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
@@ -38,7 +41,7 @@ export function SettingsScreen() {
     <View style={styles.container}>
       <Header title="Settings" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: BottomTabInset + 40 }}>
-        <View style={[cardStyle(theme), styles.profile]}>
+        {/* <View style={[cardStyle(theme), styles.profile]}>
           <View style={[styles.avatar, { backgroundColor: theme.accentBg }]}>
             <Text style={styles.avatarTxt}>JM</Text>
           </View>
@@ -46,7 +49,7 @@ export function SettingsScreen() {
             <Text style={styles.name}>Jordan Maker</Text>
             <Text style={styles.email}>jordan@rallx.app · 142-day journal</Text>
           </View>
-        </View>
+        </View> */}
 
         <SectionLabel accent={theme.accent}>Notifications</SectionLabel>
         <View style={[cardStyle(theme), styles.row]}>
@@ -79,10 +82,10 @@ export function SettingsScreen() {
           <RowText label="Accent Color" sub={theme.useSystemAccent && Platform.OS === 'android' ? 'Match System' : (ACCENT_NAMES[storedAccent] || 'Custom')} />
           <View style={[styles.accentDot, { backgroundColor: accentDotColor }]} />
         </Pressable>
-        <View style={[cardStyle(theme), styles.row]}>
-          <RowText label="Week starts on" sub="Monday" />
+        <Pressable onPress={() => setWeekStartSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Week starts on" sub={weekStartsOn} />
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
-        </View>
+        </Pressable>
 
         <SectionLabel accent={theme.accent}>Data</SectionLabel>
         <View style={[cardStyle(theme), styles.row]}>
@@ -99,6 +102,8 @@ export function SettingsScreen() {
       <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}
         value={storedAccent} onSelect={(v) => { set('theme_accent', v); set('theme_systemAccent', false); }}
         useSystemAccent={theme.useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />
+      <WeekStartSheet open={weekStartSheet} onClose={() => setWeekStartSheet(false)}
+        value={weekStartsOn} onSelect={(v) => set('theme_weekStart', v)} />
     </View>
   );
 }
@@ -117,7 +122,7 @@ function RowText({ label, sub, dim }: { label: string; sub?: string; dim?: boole
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   profile: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 },
   avatar: { width: 50, height: 50, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },

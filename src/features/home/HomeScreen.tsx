@@ -7,7 +7,7 @@ import { NewEntrySheet } from './NewEntrySheet';
 import { SelectionBar } from './SelectionBar';
 import { useEntries } from '@/hooks/use-entries';
 import { usePreference } from '@/hooks/use-preference';
-import { cardStyle, dm, BottomTabInset } from '@/constants/theme';
+import { cardStyle, dm, BottomTabInset , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import type { EntryWithActivities } from '@/db/entryRepository';
 import { DatePickerSheet } from './DatePickerSheet';
@@ -238,7 +238,7 @@ export function HomeScreen() {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   dateNav: {
     flexDirection: 'row',
