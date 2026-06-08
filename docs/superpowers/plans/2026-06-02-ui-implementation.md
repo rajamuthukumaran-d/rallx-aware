@@ -34,17 +34,12 @@ Create:
   src/components/CategoryChip.tsx
   src/components/RatioBar.tsx
   src/components/RatioEditor.tsx
-  src/components/ProgressRing.tsx
   src/components/Donut.tsx
   src/components/ProdSlider.tsx
-  src/components/Stepper.tsx
   src/features/home/EntryCard.tsx
   src/features/home/NewEntrySheet.tsx
   src/features/home/HomeScreen.tsx
   src/features/stats/StatsScreen.tsx
-  src/features/pomodoro/use-pomodoro.ts
-  src/features/pomodoro/PomoSettingsSheet.tsx
-  src/features/pomodoro/PomodoroScreen.tsx
   src/features/calendar/DayDetailSheet.tsx
   src/features/calendar/CalendarScreen.tsx
   src/features/settings/CategoryManageSheet.tsx
@@ -52,7 +47,6 @@ Create:
   src/features/settings/SettingsScreen.tsx
   src/app/app-tabs.tsx
   src/app/stats.tsx
-  src/app/pomodoro.tsx
   src/app/calendar.tsx
   src/app/settings.tsx
 
@@ -1029,7 +1023,7 @@ const styles = StyleSheet.create({
 
 ## Task 12 — Navigation shell
 
-**Files:** `src/app/_layout.tsx`, `src/app/app-tabs.tsx`, `src/app/stats.tsx`, `src/app/pomodoro.tsx`, `src/app/calendar.tsx`, `src/app/settings.tsx`
+**Files:** `src/app/_layout.tsx`, `src/app/app-tabs.tsx`, `src/app/stats.tsx`, `src/app/calendar.tsx`, `src/app/settings.tsx`
 
 - [ ] Overwrite `src/app/_layout.tsx`:
 ```tsx
@@ -1047,7 +1041,6 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 const TABS: { name: string; icon: IconName; label: string }[] = [
   { name: 'index',    icon: 'home',     label: 'Home' },
   { name: 'stats',    icon: 'stats',    label: 'Stats' },
-  { name: 'pomodoro', icon: 'timer',    label: 'Pomodoro' },
   { name: 'calendar', icon: 'cal',      label: 'Calendar' },
   { name: 'settings', icon: 'settings', label: 'Settings' },
 ];
@@ -1099,7 +1092,6 @@ export default function RootLayout() {
           >
             <Tabs.Screen name="index" />
             <Tabs.Screen name="stats" />
-            <Tabs.Screen name="pomodoro" />
             <Tabs.Screen name="calendar" />
             <Tabs.Screen name="settings" />
           </Tabs>
@@ -1114,12 +1106,6 @@ export default function RootLayout() {
 ```tsx
 import { StatsScreen } from '@/features/stats/StatsScreen';
 export default StatsScreen;
-```
-
-- [ ] Create `src/app/pomodoro.tsx`:
-```tsx
-import { PomodoroScreen } from '@/features/pomodoro/PomodoroScreen';
-export default PomodoroScreen;
 ```
 
 - [ ] Create `src/app/calendar.tsx`:
@@ -1545,227 +1531,7 @@ const styles = StyleSheet.create({
 });
 ```
 
----
-
-## Task 15 — Pomodoro feature
-
-**Files:** `src/features/pomodoro/use-pomodoro.ts`, `src/features/pomodoro/PomoSettingsSheet.tsx`, `src/features/pomodoro/PomodoroScreen.tsx`
-
-- [ ] Create `src/features/pomodoro/use-pomodoro.ts`:
-```ts
-import { useState, useEffect, useRef } from 'react';
-
-interface PomodoroConfig { work: number; brk: number; cycles: number; }
-
-export function usePomodoro() {
-  const [config, setConfig] = useState<PomodoroConfig>({ work: 25, brk: 5, cycles: 4 });
-  const [phase, setPhase] = useState<'work' | 'break'>('work');
-  const [cycle, setCycle] = useState(1);
-  const [total, setTotal] = useState(25 * 60);
-  const [secondsLeft, setSecondsLeft] = useState(24 * 60 + 32);
-  const [running, setRunning] = useState(true);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    if (!running) { if (intervalRef.current) clearInterval(intervalRef.current); return; }
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s > 1) return s - 1;
-        setPhase((ph) => {
-          if (ph === 'work') {
-            setTotal(config.brk * 60);
-            setTimeout(() => setSecondsLeft(config.brk * 60), 0);
-            return 'break';
-          }
-          setCycle((c) => Math.min(config.cycles, c + 1));
-          setTotal(config.work * 60);
-          setTimeout(() => setSecondsLeft(config.work * 60), 0);
-          return 'work';
-        });
-        return 0;
-      });
-    }, 1000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [running, config]);
-
-  const toggle = () => setRunning((r) => !r);
-  const restart = () => {
-    const dur = (phase === 'work' ? config.work : config.brk) * 60;
-    setTotal(dur); setSecondsLeft(dur); setRunning(true);
-  };
-  const stop = () => {
-    setPhase('work'); setCycle(1);
-    setTotal(config.work * 60); setSecondsLeft(config.work * 60); setRunning(false);
-  };
-  const apply = (cfg: PomodoroConfig) => {
-    setConfig(cfg); setPhase('work'); setCycle(1);
-    setTotal(cfg.work * 60); setSecondsLeft(cfg.work * 60); setRunning(false);
-  };
-
-  return { config, phase, cycle, totalCycles: config.cycles, total, secondsLeft, running, toggle, restart, stop, apply };
-}
-```
-
-- [ ] Create `src/features/pomodoro/PomoSettingsSheet.tsx`:
-```tsx
-import React, { useState, useEffect } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Sheet } from '@/components/Sheet';
-import { Stepper } from '@/components/Stepper';
-import { Icon } from '@/components/Icon';
-import { C } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-
-interface Config { work: number; brk: number; cycles: number; }
-interface Props { open: boolean; onClose: () => void; config: Config; onApply: (c: Config) => void; }
-
-export function PomoSettingsSheet({ open, onClose, config, onApply }: Props) {
-  const theme = useTheme();
-  const [work, setWork] = useState(config.work);
-  const [brk, setBrk] = useState(config.brk);
-  const [cycles, setCycles] = useState(config.cycles);
-  useEffect(() => { if (open) { setWork(config.work); setBrk(config.brk); setCycles(config.cycles); } }, [open]);
-
-  return (
-    <Sheet open={open} onClose={onClose} maxH={460}>
-      <View style={{ paddingHorizontal: 20, paddingBottom: 22 }}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Timer settings</Text>
-          <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Icon name="close" size={22} color={C.onVar} />
-          </Pressable>
-        </View>
-        <Stepper label="Work" unit="min" value={work} setValue={setWork} min={5} max={60} step={5} />
-        <Stepper label="Break" unit="min" value={brk} setValue={setBrk} min={1} max={30} step={1} />
-        <Stepper label="Cycles" value={cycles} setValue={setCycles} min={1} max={8} step={1} />
-        <Pressable onPress={() => { onApply({ work, brk, cycles }); onClose(); }}
-          style={[styles.applyBtn, { backgroundColor: theme.accent }]}>
-          <Text style={styles.applyTxt}>Apply</Text>
-        </Pressable>
-      </View>
-    </Sheet>
-  );
-}
-
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
-  title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
-  closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  applyBtn: { marginTop: 20, paddingVertical: 15, borderRadius: 16, alignItems: 'center' },
-  applyTxt: { fontSize: 15.5, fontWeight: '700', color: '#fff' },
-});
-```
-
-- [ ] Create `src/features/pomodoro/PomodoroScreen.tsx`:
-```tsx
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Header } from '@/components/Header';
-import { Icon } from '@/components/Icon';
-import { ProgressRing } from '@/components/ProgressRing';
-import { PomoSettingsSheet } from './PomoSettingsSheet';
-import { usePomodoro } from './use-pomodoro';
-import { C, cardStyle, BottomTabInset } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-
-export function PomodoroScreen() {
-  const theme = useTheme();
-  const timer = usePomodoro();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const { secondsLeft, total, running, cycle, totalCycles, phase, toggle, restart, stop } = timer;
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-  const ss = String(secondsLeft % 60).padStart(2, '0');
-  const progress = 1 - secondsLeft / total;
-  const isBreak = phase === 'break';
-  const ringColor = isBreak ? C.green : theme.accent;
-
-  return (
-    <View style={styles.container}>
-      <Header title="Pomodoro"
-        action={
-          <Pressable onPress={() => setSettingsOpen(true)} style={styles.iconBtn}>
-            <Icon name="settings" size={22} color={C.onVar} />
-          </Pressable>
-        } />
-
-      <View style={styles.body}>
-        {/* Phase pill */}
-        <View style={[styles.phasePill, { backgroundColor: isBreak ? C.greenDim : theme.accent + '22' }]}>
-          <View style={[styles.pulseDot, { backgroundColor: isBreak ? C.green : theme.accent }]} />
-          <Text style={[styles.phaseText, { color: isBreak ? C.green : theme.accent }]}>
-            {isBreak ? 'Break' : 'Work Session'} — Cycle {cycle} of {totalCycles}
-          </Text>
-        </View>
-
-        <ProgressRing progress={progress} accent={ringColor} size={252} stroke={15}>
-          <Text style={styles.countdown}>{mm}:{ss}</Text>
-          <Text style={styles.status}>{running ? 'remaining' : 'paused'}</Text>
-        </ProgressRing>
-
-        {/* Controls */}
-        <View style={styles.controls}>
-          <RoundBtn icon="restart" label="Restart" onPress={restart} />
-          <Pressable onPress={toggle}
-            style={[styles.playBtn, { backgroundColor: ringColor }]}>
-            <Icon name={running ? 'pause' : 'play'} size={34} color="#fff" />
-          </Pressable>
-          <RoundBtn icon="stop" label="Stop" onPress={stop} />
-        </View>
-      </View>
-
-      {/* Config card */}
-      <View style={{ paddingHorizontal: 16, paddingBottom: BottomTabInset + 24 }}>
-        <View style={[cardStyle(theme), styles.configCard]}>
-          <View style={[styles.configIcon, { backgroundColor: theme.accent + '1f' }]}>
-            <Icon name="timer" size={22} color={theme.accent} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.configLabel}>Current preset</Text>
-            <Text style={styles.configVal}>{timer.config.work} min work · {timer.config.brk} min break</Text>
-          </View>
-          <Pressable onPress={() => setSettingsOpen(true)} style={styles.iconBtn}>
-            <Icon name="edit" size={20} color={C.onVar} />
-          </Pressable>
-        </View>
-      </View>
-
-      <PomoSettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)}
-        config={timer.config} onApply={timer.apply} />
-    </View>
-  );
-}
-
-function RoundBtn({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={styles.roundBtn}>
-      <View style={styles.roundBtnCircle}>
-        <Icon name={icon} size={22} color={C.onSurface} />
-      </View>
-      <Text style={styles.roundBtnLabel}>{label}</Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
-  iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 30 },
-  phasePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999 },
-  pulseDot: { width: 7, height: 7, borderRadius: 999 },
-  phaseText: { fontSize: 13.5, fontWeight: '700' },
-  countdown: { fontSize: 58, fontWeight: '700', color: C.onSurface, letterSpacing: -1, lineHeight: 60 },
-  status: { fontSize: 13, color: C.onVar, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 6 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: 22 },
-  playBtn: { width: 84, height: 84, borderRadius: 999, alignItems: 'center', justifyContent: 'center', elevation: 8 },
-  roundBtn: { alignItems: 'center', gap: 7 },
-  roundBtnCircle: { width: 56, height: 56, borderRadius: 999, backgroundColor: C.surfaceHi, alignItems: 'center', justifyContent: 'center' },
-  roundBtnLabel: { fontSize: 11.5, color: C.onVar, fontWeight: '600' },
-  configCard: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  configIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  configLabel: { fontSize: 11.5, fontWeight: '700', color: C.onFaint, textTransform: 'uppercase', letterSpacing: 0.5 },
-  configVal: { fontSize: 15, fontWeight: '600', color: C.onSurface, marginTop: 2 },
-});
-```
+## Task 15 — REMOVED (Pomodoro feature removed from scope)
 
 ---
 
@@ -2320,9 +2086,8 @@ const styles = StyleSheet.create({
 pnpm run android
 ```
 
-- [ ] Verify each screen renders: Home, Stats, Pomodoro, Calendar, Settings.
+- [ ] Verify each screen renders: Home, Stats, Calendar, Settings.
 - [ ] Verify FAB opens NewEntrySheet, category chips are tappable, ratio editor drags.
-- [ ] Verify Pomodoro timer ticks, Pause/Restart/Stop work.
 - [ ] Verify Calendar day tap opens DayDetailSheet.
 - [ ] Verify Settings → Manage Categories and Reminder sheets open.
 - [ ] Fix any TypeScript or import errors surfaced by `pnpm run lint`.

@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
-import Svg, { Path, Circle } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 export type IconName =
-  | 'home' | 'stats' | 'timer' | 'cal' | 'settings'
+  | 'home' | 'stats' | 'cal' | 'settings'
   | 'plus' | 'chevL' | 'chevR' | 'chevU' | 'chevD'
   | 'edit' | 'pause' | 'play' | 'restart' | 'stop'
   | 'close' | 'check' | 'up' | 'flame' | 'trash'
@@ -14,7 +14,6 @@ export type IconName =
 const PATHS: Record<IconName, string> = {
   home:     'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10',
   stats:    'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  timer:    'M12 13v-4M9 2h6M19 6l-1.5 1.5',
   cal:      'M3 9h18M7 3v3M17 3v3M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
   settings: 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   plus:     'M12 5v14M5 12h14',
@@ -50,13 +49,8 @@ interface IconProps {
 export function Icon({ name, size = 24, color = '#e5e6ec', strokeWidth = 2, style }: IconProps) {
   const path = PATHS[name];
   const filled = name === 'play' || name === 'stop';
-  const hasRing = name === 'timer';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-      {hasRing && (
-        <Circle cx={12} cy={14} r={8} fill="none" stroke={color}
-          strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
-      )}
       <Path
         d={path}
         fill={filled ? color : 'none'}
