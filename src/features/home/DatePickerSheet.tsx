@@ -2,8 +2,12 @@ import { useState, useMemo, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
+import { ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { localDateISO } from '@/utils/slotUtils';
+import { usePreference } from '@/hooks/use-preference';
+import { type WeekStart } from '@/features/settings/WeekStartSheet';
+import { MONTH_NAMES, weekStartOffset } from '@/utils/calendarUtils';
 
 interface DatePickerSheetProps {
   open: boolean;
@@ -12,20 +16,11 @@ interface DatePickerSheetProps {
   onSelect: (dateISO: string) => void;
 }
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const DAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const START_YEAR = 2020;
 const PICKER_ROW_HEIGHT = 48;
 
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
-}
-
-function firstWeekdayOf(year: number, month: number): number {
-  return new Date(year, month, 1).getDay();
 }
 
 type PickerMode = null | 'month' | 'year';
@@ -42,10 +37,20 @@ function parseView(dateISO: string): ViewState {
 export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: DatePickerSheetProps) {
   const styles = useStyles(createStyles);
   const theme = useTheme();
+
+  const { prefs } = usePreference(['theme_weekStart']);
+  const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
+
+  const DAY_LABELS = weekStartsOn === 'Monday'
+    ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+    : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+  // Recompute "today" each time the sheet opens so midnight crossings are handled correctly.
+  const { todayISO, todayYear, todayMonth } = useMemo(() => {
+    const now = new Date();
+    return { todayISO: localDateISO(now), todayYear: now.getFullYear(), todayMonth: now.getMonth() };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const todayISO = useMemo(() => localDateISO(new Date()), [open]);
-  const todayYear = useMemo(() => new Date().getFullYear(), []);
-  const todayMonth = useMemo(() => new Date().getMonth(), []);
+  }, [open]);
   const YEARS = useMemo(
     () => Array.from({ length: todayYear - START_YEAR + 1 }, (_, i) => START_YEAR + i),
     [todayYear],
@@ -76,7 +81,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
   }
 
   const totalDays = daysInMonth(viewYear, viewMonth);
-  const startOffset = firstWeekdayOf(viewYear, viewMonth);
+  const startOffset = weekStartOffset(viewYear, viewMonth, weekStartsOn);
   const cells: (number | null)[] = [
     ...Array(startOffset).fill(null),
     ...Array.from({ length: totalDays }, (_, i) => i + 1),
@@ -247,7 +252,7 @@ export function DatePickerSheet({ open, onClose, selectedDateISO, onSelect }: Da
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   monthNav: {
     flexDirection: 'row',
     alignItems: 'center',

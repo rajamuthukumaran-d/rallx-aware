@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useStyles } from "@/hooks/use-theme";
 import React from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
@@ -21,7 +22,7 @@ export function Header({ title, subtitle, action }: HeaderProps) {
   );
 }
 
-const createStyles = (C: any) =>
+const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     row: {
       flexDirection: "row",

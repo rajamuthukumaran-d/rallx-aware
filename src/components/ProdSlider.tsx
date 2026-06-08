@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useTheme, useStyles } from "@/hooks/use-theme";
 /* eslint-disable react-hooks/refs */
 import React, { useRef, useState, useEffect } from 'react';
@@ -60,7 +61,7 @@ export function ProdSlider({ value, onChange, accent }: ProdSliderProps) {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { marginTop: 8 },
   touch: { height: 40, justifyContent: 'center', position: 'relative' },
   track: { position: 'absolute', top: '50%', left: 0, right: 0, height: 6,

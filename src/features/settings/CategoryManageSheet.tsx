@@ -4,7 +4,7 @@ import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { DeleteButton } from '@/components/DeleteButton';
 import { CAT_PALETTE } from '@/data/mock-data';
-import { cardStyle } from '@/constants/theme';
+import { cardStyle , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { useCategories } from '@/db/CategoryContext';
 import type { Category } from '@/db/schema';
@@ -160,7 +160,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
   sub: { fontSize: 12.5, color: C.onVar, marginTop: 1 },

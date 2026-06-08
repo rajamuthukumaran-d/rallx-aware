@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { CategoryChip } from "@/components/CategoryChip";
 import { Icon } from "@/components/Icon";
 import { ProdSlider } from "@/components/ProdSlider";
@@ -326,7 +327,7 @@ export function NewEntrySheet({
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   inner: { paddingHorizontal: 20, paddingBottom: 24 },
   header: {
     flexDirection: "row",

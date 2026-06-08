@@ -3,7 +3,7 @@ import { Sheet } from "@/components/Sheet";
 import { CategoryDetailSheet } from "./CategoryDetailSheet";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
-import { BottomTabInset, cardStyle, Theme } from "@/constants/theme";
+import { BottomTabInset, cardStyle, Theme , ThemeColors } from "@/constants/theme";
 import { getCatMap } from "@/data/mock-data";
 import { useCategories } from "@/db/CategoryContext";
 import { useStats } from "@/hooks/use-stats";
@@ -549,7 +549,7 @@ function FilterSheet({
   );
 }
 
-const createFsStyles = (C: any) => StyleSheet.create({
+const createFsStyles = (C: ThemeColors) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -636,7 +636,7 @@ const createFsStyles = (C: any) => StyleSheet.create({
   applyLabel: { fontSize: 15, fontWeight: '700', color: '#fff' },
 });
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   stickyHeader: {
     backgroundColor: C.bg,

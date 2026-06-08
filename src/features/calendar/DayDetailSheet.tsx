@@ -7,7 +7,7 @@ import { RatioBar } from '@/components/RatioBar';
 import { useCategories } from '@/db/CategoryContext';
 import { type Category } from '@/db/schema';
 import { type EntryWithActivities } from '@/db/entryRepository';
-import { cardStyle } from '@/constants/theme';
+import { cardStyle , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 
 interface Props { open: boolean; onClose: () => void; day: number | null; month: number; year: number; avg: number | null; entries: EntryWithActivities[]; }
@@ -62,7 +62,7 @@ export function DayDetailSheet({ open, onClose, day, month, year, avg, entries }
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   dateLabel: { fontSize: 11.5, fontWeight: '700', color: C.onFaint, textTransform: 'uppercase', letterSpacing: 0.5 },
   count: { fontSize: 21, fontWeight: '800', color: C.onSurface, marginTop: 2 },

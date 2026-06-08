@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import { useStyles } from "@/hooks/use-theme";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -72,7 +73,7 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   );
 }
 
-const createStyles = (C: any) =>
+const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     backdrop: { backgroundColor: C.backdrop },
     sheet: {

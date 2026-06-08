@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useColorScheme, PlatformColor } from 'react-native';
 import { Tabs } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -7,13 +7,31 @@ import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800
 import { ThemeContext, useTheme, useStyles } from '@/hooks/use-theme';
 import { CategoryProvider } from '@/db/CategoryContext';
 import { EntryProvider } from '@/db/EntryContext';
-import { Theme, DEFAULT_ACCENT, ColorScheme, darkColors, lightColors, blackColors } from '@/constants/theme';
+import { Theme, ThemeColors, DEFAULT_ACCENT, ColorScheme, darkColors, lightColors, blackColors } from '@/constants/theme';
 import { usePreference } from '@/hooks/use-preference';
 import { Icon, IconName } from '@/components/Icon';
 type NavBarProps = {
   state: { index: number };
   navigation: { navigate: (name: string) => void };
 };
+
+// Stable module-level PlatformColor references — evaluated once at load time so
+// useMemo dependency comparison (Object.is) stays stable across renders.
+const SYS_ACCENT = Platform.OS === 'android'
+  ? PlatformColor('@android:color/system_accent1_500') as unknown as string
+  : DEFAULT_ACCENT;
+const SYS_ACCENT_BG_LIGHT = Platform.OS === 'android'
+  ? PlatformColor('@android:color/system_accent1_100') as unknown as string
+  : DEFAULT_ACCENT + '33';
+const SYS_ACCENT_BG_DARK = Platform.OS === 'android'
+  ? PlatformColor('@android:color/system_accent1_800') as unknown as string
+  : DEFAULT_ACCENT + '33';
+const SYS_ACCENT_FAINT_LIGHT = Platform.OS === 'android'
+  ? PlatformColor('@android:color/system_accent1_50') as unknown as string
+  : DEFAULT_ACCENT + '20';
+const SYS_ACCENT_FAINT_DARK = Platform.OS === 'android'
+  ? PlatformColor('@android:color/system_accent1_900') as unknown as string
+  : DEFAULT_ACCENT + '20';
 
 const TABS: { name: string; icon: IconName; label: string }[] = [
   { name: 'index',    icon: 'home',     label: 'Home' },
@@ -47,7 +65,7 @@ function NavBar({ state, navigation }: NavBarProps) {
   );
 }
 
-const createNavStyles = (C: any) => StyleSheet.create({
+const createNavStyles = (C: ThemeColors) => StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-around',
     paddingTop: 10, paddingBottom: 14, paddingHorizontal: 6,
     backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.outlineDim },
@@ -59,11 +77,12 @@ const createNavStyles = (C: any) => StyleSheet.create({
 function AppShell() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const renderTabBar = useCallback((props: any) => <NavBar {...props} />, []);
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg, paddingTop: insets.top }}>
       <Tabs
         screenOptions={{ headerShown: false }}
-        tabBar={(props) => <NavBar {...props} />}
+        tabBar={renderTabBar}
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="stats" />
@@ -95,9 +114,9 @@ export default function RootLayout() {
   let finalAccentFaint = themeAccent + '20';
 
   if (useSystemAccent && Platform.OS === 'android') {
-    finalAccent = PlatformColor('@android:color/system_accent1_500') as unknown as string;
-    finalAccentBg = PlatformColor(resolvedScheme === 'light' ? '@android:color/system_accent1_100' : '@android:color/system_accent1_800') as unknown as string;
-    finalAccentFaint = PlatformColor(resolvedScheme === 'light' ? '@android:color/system_accent1_50' : '@android:color/system_accent1_900') as unknown as string;
+    finalAccent = SYS_ACCENT;
+    finalAccentBg = resolvedScheme === 'light' ? SYS_ACCENT_BG_LIGHT : SYS_ACCENT_BG_DARK;
+    finalAccentFaint = resolvedScheme === 'light' ? SYS_ACCENT_FAINT_LIGHT : SYS_ACCENT_FAINT_DARK;
   }
 
   const theme = useMemo<Theme>(() => ({

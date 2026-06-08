@@ -1,3 +1,4 @@
+import { ThemeColors } from "@/constants/theme";
 import React from 'react';
 import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
@@ -73,7 +74,7 @@ export function CategoryDetailSheet({ open, onClose, catId, range, CAT }: Props)
   );
 }
 
-const createStyles = (C: any) => StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { paddingHorizontal: 20, paddingBottom: 24 },
   header: {
     flexDirection: 'row',

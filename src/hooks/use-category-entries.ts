@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getRangeBounds } from '@/utils/range-bounds';
 import { getEntriesByCategoryAndRange } from '@/db/statsRepository';
 import type { EntryWithActivities } from '@/db/entryRepository';
+import { usePreference } from '@/hooks/use-preference';
 
 export type DayGroup = {
   date: string;
@@ -19,6 +20,9 @@ export function useCategoryEntries(
   catId: string | null,
   range: 'today' | 'week' | 'month'
 ): { groups: DayGroup[]; loading: boolean } {
+  const { prefs } = usePreference(['theme_weekStart']);
+  const weekStart = (prefs['theme_weekStart'] as 'Monday' | 'Sunday') || 'Monday';
+  
   const [groups, setGroups] = useState<DayGroup[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -33,7 +37,7 @@ export function useCategoryEntries(
       setGroups([]);
       setLoading(true);
       try {
-        const [start, end] = getRangeBounds(range);
+        const [start, end] = getRangeBounds(range, weekStart);
         const allEntries = await getEntriesByCategoryAndRange(parseInt(catId, 10), start, end);
         if (cancelled) return;
 
@@ -64,7 +68,7 @@ export function useCategoryEntries(
     return () => {
       cancelled = true;
     };
-  }, [catId, range]);
+  }, [catId, range, weekStart]);
 
   return { groups, loading };
 }
