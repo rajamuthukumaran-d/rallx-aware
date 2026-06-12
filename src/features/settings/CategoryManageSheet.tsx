@@ -144,7 +144,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                       <Icon name="check" size={18} color={theme.accent} />
                     </Pressable>
                   )}
-                  <DeleteButton onDelete={() => remove(c.id)} />
+                  <DeleteButton onDelete={() => void remove(c.id)} />
                 </View>
               );
             })}
