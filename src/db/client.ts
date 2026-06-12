@@ -36,4 +36,9 @@ sqlite.execute(`
   )
 `);
 
+sqlite.execute(`
+  CREATE UNIQUE INDEX IF NOT EXISTS entry_activities_entry_category_uniq
+  ON entry_activities(entry_id, category_id)
+`);
+
 export const db = drizzle(sqlite);
