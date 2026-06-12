@@ -1,4 +1,4 @@
-import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const categories = sqliteTable('categories', {
   id:          integer('id').primaryKey({ autoIncrement: true }),
@@ -25,7 +25,9 @@ export const entryActivities = sqliteTable('entry_activities', {
   entryId:    integer('entry_id').notNull(),
   categoryId: integer('category_id').notNull(),
   ratio:      real('ratio').notNull(),
-});
+}, (t) => [
+  uniqueIndex('entry_activities_entry_category_uniq').on(t.entryId, t.categoryId),
+]);
 
 export type Category     = typeof categories.$inferSelect;
 export type NewCategory  = typeof categories.$inferInsert;
