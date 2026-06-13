@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.rajamuthukumaran.rallxaware"
+      "bundleIdentifier": "com.rallx.aware"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.rajamuthukumaran.rallxaware"
+      "package": "com.rallx.aware"
     },
     "web": {
       "output": "static",
@@ -37,7 +37,8 @@
           }
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-updates"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -63,7 +63,7 @@ export function BackupSheet({ open, onClose }: Props) {
                   setRestoring(false);
                   if (requiresManualRestart) {
                     onClose();
-                    Alert.alert('Restore complete', 'Please restart the app to apply the backup.');
+                    Alert.alert('Restore complete', 'Please close and reopen the app to apply the backup.');
                   }
                 } catch (err) {
                   setRestoring(false);

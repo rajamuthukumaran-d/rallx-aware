@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Updates from 'expo-updates';
+import { BackHandler, NativeModules } from 'react-native';
 
 import { sqlite } from './client';
 
@@ -58,13 +59,24 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
 
   sqlite.close();
 
+  // Dev build (Metro): reload the JS bundle in-process — reinitialises client.ts
+  // and opens the new DB without closing the app.
+  if (__DEV__) {
+    NativeModules.DevSettings?.reload?.();
+    return { requiresManualRestart: false };
+  }
+
+  // Production standalone build: reload from embedded bundle.
   if (Updates.isEnabled) {
     try {
       await Updates.reloadAsync();
       return { requiresManualRestart: false };
     } catch {
-      return { requiresManualRestart: true };
+      // reloadAsync failed; fall through to manual restart
     }
   }
+
+  // Last resort: finish the activity so the process is at least not foregrounded.
+  BackHandler.exitApp();
   return { requiresManualRestart: true };
 }
