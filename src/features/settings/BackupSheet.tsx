@@ -33,54 +33,55 @@ export function BackupSheet({ open, onClose }: Props) {
   };
 
   const handleRestore = async () => {
+    let pickerResult;
     try {
-      const result = await DocumentPicker.getDocumentAsync({
+      pickerResult = await DocumentPicker.getDocumentAsync({
         type: '*/*',
         copyToCacheDirectory: true,
       });
-
-      if (result.canceled) return;
-
-      const uri = result.assets[0].uri;
-
-      await new Promise<void>((resolve) => {
-        Alert.alert(
-          'Replace all data?',
-          'This will permanently replace everything in your journal with the selected backup. This cannot be undone.',
-          [
-            {
-              text: 'Cancel',
-              style: 'cancel',
-              onPress: () => resolve(),
-            },
-            {
-              text: 'Replace',
-              style: 'destructive',
-              onPress: async () => {
-                setRestoring(true);
-                try {
-                  const { requiresManualRestart } = await restoreDb(uri);
-                  setRestoring(false);
-                  if (requiresManualRestart) {
-                    onClose();
-                    Alert.alert('Restore complete', 'Please close and reopen the app to apply the backup.');
-                  }
-                } catch (err) {
-                  setRestoring(false);
-                  const error = err instanceof Error ? err : new Error(String(err));
-                  Alert.alert('Restore failed', error.message);
-                }
-                resolve();
-              },
-            },
-          ],
-          { cancelable: false },
-        );
-      });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
-      Alert.alert('Restore failed', error.message);
+      Alert.alert('Could not open file', error.message);
+      return;
     }
+
+    if (pickerResult.canceled) return;
+
+    const uri = pickerResult.assets[0].uri;
+
+    await new Promise<void>((resolve) => {
+      Alert.alert(
+        'Replace all data?',
+        'This will permanently replace everything in your journal with the selected backup. This cannot be undone.',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+            onPress: () => resolve(),
+          },
+          {
+            text: 'Replace',
+            style: 'destructive',
+            onPress: async () => {
+              setRestoring(true);
+              try {
+                const { requiresManualRestart } = await restoreDb(uri);
+                if (!requiresManualRestart) return; // reload in flight — component tears down
+                setRestoring(false);
+                onClose();
+                Alert.alert('Restore complete', 'Please close and reopen the app to apply the backup.');
+              } catch (err) {
+                setRestoring(false);
+                const error = err instanceof Error ? err : new Error(String(err));
+                Alert.alert('Restore failed', error.message);
+              } finally {
+                resolve();
+              }
+            },
+          },
+        ],
+      );
+    });
   };
 
   return (
