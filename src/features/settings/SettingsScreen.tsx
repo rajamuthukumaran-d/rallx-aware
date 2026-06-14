@@ -14,13 +14,30 @@ import { useCategories } from '@/db/CategoryContext';
 import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { usePreference } from '@/hooks/use-preference';
+import { scheduleReminders, cancelAllReminders } from '@/notifications/reminderService';
+import type { ReminderSettings } from '@/notifications/reminderService';
 
 export function SettingsScreen() {
   const styles = useStyles(createStyles);
   const theme = useTheme();
   const { cats, defaultCatId } = useCategories();
-  const [reminderOn, setReminderOn] = useState(true);
-  const [reminder, setReminder] = useState<ReminderValue>({ h: 8, m: 0, ampm: 'PM', repeat: 'Every day' });
+  const { prefs: reminderPrefs, set: setReminderPref } = usePreference([
+    'reminder_on',
+    'reminder_start_h',
+    'reminder_start_ampm',
+    'reminder_end_h',
+    'reminder_end_ampm',
+    'reminder_repeat',
+  ]);
+
+  const reminderOn = (reminderPrefs['reminder_on'] as boolean) ?? true;
+  const reminder: ReminderValue = {
+    startH: (reminderPrefs['reminder_start_h'] as number) ?? 8,
+    startAmpm: (reminderPrefs['reminder_start_ampm'] as 'AM' | 'PM') ?? 'AM',
+    endH: (reminderPrefs['reminder_end_h'] as number) ?? 8,
+    endAmpm: (reminderPrefs['reminder_end_ampm'] as 'AM' | 'PM') ?? 'PM',
+    repeat: (reminderPrefs['reminder_repeat'] as string) ?? 'Every day',
+  };
   const [catSheet, setCatSheet] = useState(false);
   const [defaultCatSheet, setDefaultCatSheet] = useState(false);
   const [reminderSheet, setReminderSheet] = useState(false);
@@ -36,7 +53,7 @@ export function SettingsScreen() {
   const storedAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
   const accentDotColor = (theme.useSystemAccent && Platform.OS === 'android') ? theme.accent : storedAccent;
 
-  const fmtTime = `${reminder.h}:${String(reminder.m).padStart(2, '0')} ${reminder.ampm}`;
+  const fmtTime = `${reminder.startH} ${reminder.startAmpm}–${reminder.endH} ${reminder.endAmpm}`;
   const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? 'None';
 
   return (
@@ -56,7 +73,19 @@ export function SettingsScreen() {
         <SectionLabel accent={theme.accent}>Notifications</SectionLabel>
         <View style={[cardStyle(theme), styles.row]}>
           <RowText label="Daily reminder" sub={reminderOn ? 'On' : 'Off'} />
-          <Toggle on={reminderOn} accent={theme.accent} onPress={() => setReminderOn(!reminderOn)} />
+          <Toggle
+            on={reminderOn}
+            accent={theme.accent}
+            onPress={() => {
+              const next = !reminderOn;
+              setReminderPref('reminder_on', next);
+              if (next) {
+                scheduleReminders(reminder as ReminderSettings).catch(console.error);
+              } else {
+                cancelAllReminders().catch(console.error);
+              }
+            }}
+          />
         </View>
         <Pressable onPress={() => reminderOn && setReminderSheet(true)}
           style={[cardStyle(theme), styles.row, styles.rowBtn]}>
@@ -97,8 +126,21 @@ export function SettingsScreen() {
       </ScrollView>
       <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)} />
       <DefaultCategorySheet open={defaultCatSheet} onClose={() => setDefaultCatSheet(false)} />
-      <ReminderSheet open={reminderSheet} onClose={() => setReminderSheet(false)}
-        value={reminder} onApply={setReminder} />
+      <ReminderSheet
+        open={reminderSheet}
+        onClose={() => setReminderSheet(false)}
+        value={reminder}
+        onApply={(v) => {
+          setReminderPref('reminder_start_h', v.startH);
+          setReminderPref('reminder_start_ampm', v.startAmpm);
+          setReminderPref('reminder_end_h', v.endH);
+          setReminderPref('reminder_end_ampm', v.endAmpm);
+          setReminderPref('reminder_repeat', v.repeat);
+          if (reminderOn) {
+            scheduleReminders(v as ReminderSettings).catch(console.error);
+          }
+        }}
+      />
       <ThemeSheet open={themeSheet} onClose={() => setThemeSheet(false)}
         value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'dark'} onSelect={(v) => set('theme_colorScheme', v)} />
       <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}

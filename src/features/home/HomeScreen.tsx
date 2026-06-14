@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
@@ -13,6 +13,7 @@ import type { EntryWithActivities } from '@/db/entryRepository';
 import { DatePickerSheet } from './DatePickerSheet';
 import { localDateISO, slotLabel } from '@/utils/slotUtils';
 import { useFocusEffect } from 'expo-router';
+import { useNotification } from '@/notifications/NotificationContext';
 
 function offsetToDateISO(offset: number): string {
   const d = new Date();
@@ -87,8 +88,23 @@ export function HomeScreen() {
       .sort();
     return [...orphans, ...base];
   }, [dateISO, entries]);
+
   const openSheet = (entryTime: string, existing?: EntryWithActivities) =>
     setSheet({ open: true, entryTime, label: slotLabel(entryTime), existingEntry: existing });
+
+  const { pendingEntryTime, setPendingEntryTime } = useNotification();
+
+  useEffect(() => {
+    if (!pendingEntryTime) return;
+    const notifDate = pendingEntryTime.slice(0, 10);
+    const todayISO = localDateISO(new Date());
+    const offset = daysBetween(todayISO, notifDate);
+    setDayOffset(offset);
+    openSheet(pendingEntryTime, entryMap[pendingEntryTime]);
+    setPendingEntryTime(null);
+  // openSheet and entryMap are stable within a render; pendingEntryTime is the real trigger
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingEntryTime]);
 
   const handleFab = () => {
     const slot = currentSlotTime();

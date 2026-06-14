@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useColorScheme, PlatformColor } from 'react-native';
 import { Tabs } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,6 +10,11 @@ import { EntryProvider } from '@/db/EntryContext';
 import { Theme, ThemeColors, DEFAULT_ACCENT, ColorScheme, darkColors, lightColors, blackColors } from '@/constants/theme';
 import { usePreference } from '@/hooks/use-preference';
 import { Icon, IconName } from '@/components/Icon';
+import * as Notifications from 'expo-notifications';
+import { useRouter } from 'expo-router';
+import { NotificationProvider, useNotification } from '@/notifications/NotificationContext';
+import { requestPermissions, scheduleReminders } from '@/notifications/reminderService';
+import { storage } from '@/storage';
 type NavBarProps = {
   state: { index: number };
   navigation: { navigate: (name: string) => void };
@@ -94,6 +99,41 @@ function AppShell() {
   );
 }
 
+function NotificationSetup() {
+  const { setPendingEntryTime } = useNotification();
+  const router = useRouter();
+
+  useEffect(() => {
+    (async () => {
+      await requestPermissions();
+
+      const on = storage.getString('reminder_on');
+      const isOn = on === undefined ? true : JSON.parse(on) as boolean;
+      if (isOn) {
+        const startH    = JSON.parse(storage.getString('reminder_start_h') ?? '8') as number;
+        const startAmpm = JSON.parse(storage.getString('reminder_start_ampm') ?? '"AM"') as 'AM' | 'PM';
+        const endH      = JSON.parse(storage.getString('reminder_end_h') ?? '8') as number;
+        const endAmpm   = JSON.parse(storage.getString('reminder_end_ampm') ?? '"PM"') as 'AM' | 'PM';
+        const repeat    = JSON.parse(storage.getString('reminder_repeat') ?? '"Every day"') as 'Every day' | 'Weekdays' | 'Weekends';
+        await scheduleReminders({ startH, startAmpm, endH, endAmpm, repeat });
+      }
+    })().catch(console.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const entryTime = response.notification.request.content.data?.entryTime as string | undefined;
+      if (!entryTime) return;
+      setPendingEntryTime(entryTime);
+      router.replace('/');
+    });
+    return () => sub.remove();
+  }, [router, setPendingEntryTime]);
+
+  return null;
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
   const { prefs } = usePreference(['theme_accent', 'theme_colorScheme', 'theme_systemAccent']);
@@ -136,11 +176,14 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeContext.Provider value={theme}>
-          <CategoryProvider>
-            <EntryProvider>
-              <AppShell />
-            </EntryProvider>
-          </CategoryProvider>
+          <NotificationProvider>
+            <CategoryProvider>
+              <EntryProvider>
+                <NotificationSetup />
+                <AppShell />
+              </EntryProvider>
+            </CategoryProvider>
+          </NotificationProvider>
         </ThemeContext.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
