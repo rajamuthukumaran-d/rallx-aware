@@ -9,6 +9,7 @@ import { ReminderSheet, ReminderValue } from './ReminderSheet';
 import { ThemeSheet } from './ThemeSheet';
 import { AccentSheet } from './AccentSheet';
 import { WeekStartSheet, type WeekStart } from './WeekStartSheet';
+import { BackupSheet } from './BackupSheet';
 import { useCategories } from '@/db/CategoryContext';
 import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
@@ -26,6 +27,7 @@ export function SettingsScreen() {
   const [themeSheet, setThemeSheet] = useState(false);
   const [accentSheet, setAccentSheet] = useState(false);
   const [weekStartSheet, setWeekStartSheet] = useState(false);
+  const [backupSheet, setBackupSheet] = useState(false);
 
   const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent', 'theme_weekStart']);
   const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
@@ -88,10 +90,10 @@ export function SettingsScreen() {
         </Pressable>
 
         <SectionLabel accent={theme.accent}>Data</SectionLabel>
-        <View style={[cardStyle(theme), styles.row]}>
-          <RowText label="Backup & sync" sub="Connected" />
+        <Pressable onPress={() => setBackupSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="Backup & Restore" sub="Export or restore your data" />
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
-        </View>
+        </Pressable>
       </ScrollView>
       <CategoryManageSheet open={catSheet} onClose={() => setCatSheet(false)} />
       <DefaultCategorySheet open={defaultCatSheet} onClose={() => setDefaultCatSheet(false)} />
@@ -104,6 +106,7 @@ export function SettingsScreen() {
         useSystemAccent={theme.useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />
       <WeekStartSheet open={weekStartSheet} onClose={() => setWeekStartSheet(false)}
         value={weekStartsOn} onSelect={(v) => set('theme_weekStart', v)} />
+      <BackupSheet open={backupSheet} onClose={() => setBackupSheet(false)} />
     </View>
   );
 }
