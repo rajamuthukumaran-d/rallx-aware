@@ -1,23 +1,23 @@
-import { File, Paths } from 'expo-file-system';
+import { File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Updates from 'expo-updates';
 import { BackHandler, NativeModules } from 'react-native';
 
 import { sqlite } from './client';
+import { localDateISO } from '@/utils/slotUtils';
 
 function toFileUri(path: string): string {
   return path.startsWith('file://') ? path : `file://${path}`;
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export async function exportDb(): Promise<void> {
-  await sqlite.execute('PRAGMA wal_checkpoint(TRUNCATE)');
+  const cpResult = await sqlite.execute('PRAGMA wal_checkpoint(TRUNCATE)');
+  if (cpResult.rows[0] && Number(cpResult.rows[0]['busy']) !== 0) {
+    throw new Error('Database is busy — please try again when no operations are in progress.');
+  }
 
   const dbUri = toFileUri(sqlite.getDbPath());
-  const destFile = new File(Paths.cache, `rallx-aware_backup_${todayIso()}.db`);
+  const destFile = new File(Paths.cache, `rallx-aware_backup_${localDateISO(new Date())}.db`);
 
   await new File(dbUri).copy(destFile, { overwrite: true });
 
@@ -39,12 +39,18 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
 
   await new File(pickedUri).copy(tempFile, { overwrite: true });
 
-  const headerBuffer = await tempFile.arrayBuffer();
-  const header = new TextDecoder().decode(new Uint8Array(headerBuffer).slice(0, 15));
+  const handle = tempFile.open(FileMode.ReadOnly);
+  const headerBytes = handle.readBytes(16);
+  handle.close();
+  const header = new TextDecoder().decode(headerBytes.slice(0, 15));
   if (header !== 'SQLite format 3') {
     try { tempFile.delete(); } catch { /* ignore */ }
     throw new Error('The selected file is not a valid database backup.');
   }
+
+  // Close the connection before replacing the file so SQLite cannot write
+  // to the new DB path during the rename.
+  sqlite.close();
 
   await tempFile.move(new File(dbUri), { overwrite: true });
 
@@ -56,8 +62,6 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
       // non-fatal: stale WAL replayed against a compatible DB is benign
     }
   }
-
-  sqlite.close();
 
   // Dev build (Metro): reload the JS bundle in-process — reinitialises client.ts
   // and opens the new DB without closing the app.
