@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
@@ -34,8 +34,10 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
   const [endAmpm, setEndAmpm] = useState<'AM' | 'PM'>(value.endAmpm);
   const [repeat, setRepeat] = useState(value.repeat);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (open) {
       setStartH(value.startH);
       setStartAmpm(value.startAmpm);
@@ -43,7 +45,7 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
       setEndAmpm(value.endAmpm);
       setRepeat(value.repeat);
     }
-  }, [open]);
+  }
 
   const wrap = (v: number, lo: number, hi: number) => (v > hi ? lo : v < lo ? hi : v);
   const rangeError = to24h(endH, endAmpm) <= to24h(startH, startAmpm);
