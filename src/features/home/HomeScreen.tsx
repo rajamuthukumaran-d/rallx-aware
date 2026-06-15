@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
@@ -13,6 +13,7 @@ import type { EntryWithActivities } from '@/db/entryRepository';
 import { DatePickerSheet } from './DatePickerSheet';
 import { localDateISO, slotLabel } from '@/utils/slotUtils';
 import { useFocusEffect } from 'expo-router';
+import { useNotification } from '@/notifications/NotificationContext';
 
 function offsetToDateISO(offset: number): string {
   const d = new Date();
@@ -87,8 +88,36 @@ export function HomeScreen() {
       .sort();
     return [...orphans, ...base];
   }, [dateISO, entries]);
+
   const openSheet = (entryTime: string, existing?: EntryWithActivities) =>
     setSheet({ open: true, entryTime, label: slotLabel(entryTime), existingEntry: existing });
+
+  const { pendingEntryTime, setPendingEntryTime } = useNotification();
+  const [pendingSheetTime, setPendingSheetTime] = useState<string | null>(null);
+
+  // Step 1: navigate to the notification's day and remember which slot to open.
+  useEffect(() => {
+    if (!pendingEntryTime) return;
+    const notifDate = pendingEntryTime.slice(0, 10);
+    const todayISO = localDateISO(new Date());
+    const offset = daysBetween(todayISO, notifDate);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDayOffset(offset);
+    setPendingSheetTime(pendingEntryTime);
+    setPendingEntryTime(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingEntryTime]);
+
+  // Step 2: once dateISO and entryMap reflect the target day, open the sheet with the
+  // correct existingEntry. Separating this from Step 1 avoids a stale-entryMap lookup
+  // when the user was browsing a different day when the notification tap arrived.
+  useEffect(() => {
+    if (!pendingSheetTime) return;
+    if (dateISO !== pendingSheetTime.slice(0, 10)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openSheet(pendingSheetTime, entryMap[pendingSheetTime]);
+    setPendingSheetTime(null);
+  }, [pendingSheetTime, dateISO, entryMap]);
 
   const handleFab = () => {
     const slot = currentSlotTime();
