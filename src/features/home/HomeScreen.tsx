@@ -93,18 +93,30 @@ export function HomeScreen() {
     setSheet({ open: true, entryTime, label: slotLabel(entryTime), existingEntry: existing });
 
   const { pendingEntryTime, setPendingEntryTime } = useNotification();
+  const [pendingSheetTime, setPendingSheetTime] = useState<string | null>(null);
 
+  // Step 1: navigate to the notification's day and remember which slot to open.
   useEffect(() => {
     if (!pendingEntryTime) return;
     const notifDate = pendingEntryTime.slice(0, 10);
     const todayISO = localDateISO(new Date());
     const offset = daysBetween(todayISO, notifDate);
     setDayOffset(offset);
-    openSheet(pendingEntryTime, entryMap[pendingEntryTime]);
+    setPendingSheetTime(pendingEntryTime);
     setPendingEntryTime(null);
-  // openSheet and entryMap are stable within a render; pendingEntryTime is the real trigger
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingEntryTime]);
+
+  // Step 2: once dateISO and entryMap reflect the target day, open the sheet with the
+  // correct existingEntry. Separating this from Step 1 avoids a stale-entryMap lookup
+  // when the user was browsing a different day when the notification tap arrived.
+  useEffect(() => {
+    if (!pendingSheetTime) return;
+    if (dateISO !== pendingSheetTime.slice(0, 10)) return;
+    openSheet(pendingSheetTime, entryMap[pendingSheetTime]);
+    setPendingSheetTime(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSheetTime, dateISO, entryMap]);
 
   const handleFab = () => {
     const slot = currentSlotTime();

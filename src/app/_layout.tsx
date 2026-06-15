@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useColorScheme, PlatformColor } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
@@ -11,7 +11,6 @@ import { Theme, ThemeColors, DEFAULT_ACCENT, ColorScheme, darkColors, lightColor
 import { usePreference } from '@/hooks/use-preference';
 import { Icon, IconName } from '@/components/Icon';
 import * as Notifications from 'expo-notifications';
-import { useRouter } from 'expo-router';
 import { NotificationProvider, useNotification } from '@/notifications/NotificationContext';
 import { requestPermissions, scheduleReminders } from '@/notifications/reminderService';
 import { storage } from '@/storage';
@@ -105,11 +104,11 @@ function NotificationSetup() {
 
   useEffect(() => {
     (async () => {
-      await requestPermissions();
+      const granted = await requestPermissions();
 
       const on = storage.getString('reminder_on');
       const isOn = on === undefined ? true : JSON.parse(on) as boolean;
-      if (isOn) {
+      if (isOn && granted) {
         const startH    = JSON.parse(storage.getString('reminder_start_h') ?? '8') as number;
         const startAmpm = JSON.parse(storage.getString('reminder_start_ampm') ?? '"AM"') as 'AM' | 'PM';
         const endH      = JSON.parse(storage.getString('reminder_end_h') ?? '8') as number;
@@ -118,7 +117,6 @@ function NotificationSetup() {
         await scheduleReminders({ startH, startAmpm, endH, endAmpm, repeat });
       }
     })().catch(console.error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

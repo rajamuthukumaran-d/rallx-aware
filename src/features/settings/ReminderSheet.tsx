@@ -4,6 +4,7 @@ import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { cardStyle, ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
+import { to24h } from '@/utils/slotUtils';
 
 export interface ReminderValue {
   startH: number;
@@ -18,11 +19,6 @@ interface Props {
   onClose: () => void;
   value: ReminderValue;
   onApply: (v: ReminderValue) => void;
-}
-
-function to24h(h: number, ampm: 'AM' | 'PM'): number {
-  if (ampm === 'AM') return h === 12 ? 0 : h;
-  return h === 12 ? 12 : h + 12;
 }
 
 export function ReminderSheet({ open, onClose, value, onApply }: Props) {
