@@ -101,6 +101,7 @@ export function HomeScreen() {
     const notifDate = pendingEntryTime.slice(0, 10);
     const todayISO = localDateISO(new Date());
     const offset = daysBetween(todayISO, notifDate);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDayOffset(offset);
     setPendingSheetTime(pendingEntryTime);
     setPendingEntryTime(null);
@@ -113,9 +114,9 @@ export function HomeScreen() {
   useEffect(() => {
     if (!pendingSheetTime) return;
     if (dateISO !== pendingSheetTime.slice(0, 10)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     openSheet(pendingSheetTime, entryMap[pendingSheetTime]);
     setPendingSheetTime(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingSheetTime, dateISO, entryMap]);
 
   const handleFab = () => {
