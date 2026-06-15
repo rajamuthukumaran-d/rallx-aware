@@ -5,7 +5,7 @@ import { entries, entryActivities } from './schema';
 export type EntryWithActivities = {
   id: number;
   note: string | null;
-  productivity: number;
+  rating: number;
   entryTime: string;
   source: string;
   createdAt: string;
@@ -15,12 +15,12 @@ export type EntryWithActivities = {
 export type NewEntryInput = {
   entryTime: string;
   note: string;
-  productivity: number;
+  rating: number;
   source: string;
   activities: { categoryId: number; ratio: number }[];
 };
 
-export type UpdateEntryInput = Partial<Pick<NewEntryInput, 'note' | 'productivity' | 'activities'>>;
+export type UpdateEntryInput = Partial<Pick<NewEntryInput, 'note' | 'rating' | 'activities'>>;
 
 export async function attachActivities(
   entryRows: (typeof entries.$inferSelect)[]
@@ -67,7 +67,7 @@ export async function insert(data: NewEntryInput): Promise<EntryWithActivities> 
       .insert(entries)
       .values({
         note: data.note,
-        productivity: data.productivity,
+        rating: data.rating,
         entryTime: data.entryTime,
         source: data.source,
         createdAt: now,
@@ -96,7 +96,7 @@ export async function update(id: number, data: UpdateEntryInput): Promise<void> 
   try {
     const fields: Record<string, unknown> = {};
     if (data.note !== undefined) fields.note = data.note;
-    if (data.productivity !== undefined) fields.productivity = data.productivity;
+    if (data.rating !== undefined) fields.rating = data.rating;
     if (Object.keys(fields).length > 0) {
       await db.update(entries).set(fields).where(eq(entries.id, id));
     }

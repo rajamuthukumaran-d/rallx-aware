@@ -5,9 +5,9 @@ import React, { useRef, useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 
-interface ProdSliderProps { value: number; onChange: (v: number) => void; accent: string; }
+interface RatingSliderProps { value: number; onChange: (v: number) => void; accent: string; }
 
-export function ProdSlider({ value, onChange, accent }: ProdSliderProps) {
+export function RatingSlider({ value, onChange, accent }: RatingSliderProps) {
   const theme = useTheme();
   const styles = useStyles(createStyles);
   const [width, setWidth] = useState(300);

@@ -9,7 +9,7 @@ sqlite.execute(`
     name TEXT NOT NULL UNIQUE,
     icon TEXT NOT NULL,
     color TEXT NOT NULL,
-    default_productivity INTEGER DEFAULT 3,
+    default_rating INTEGER DEFAULT 3,
     is_default INTEGER DEFAULT 0,
     sort_order INTEGER DEFAULT 0,
     created_at TEXT NOT NULL
@@ -20,7 +20,7 @@ sqlite.execute(`
   CREATE TABLE IF NOT EXISTS entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     note TEXT,
-    productivity INTEGER NOT NULL,
+    rating INTEGER NOT NULL,
     entry_time TEXT NOT NULL,
     source TEXT NOT NULL DEFAULT 'manual',
     created_at TEXT NOT NULL
