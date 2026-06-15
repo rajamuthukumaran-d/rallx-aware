@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { CategoryChip } from '@/components/CategoryChip';
-import { ProdDots } from '@/components/ProdDots';
+import { RatingDots } from '@/components/RatingDots';
 import { RatioBar } from '@/components/RatioBar';
 import { useCategories } from '@/db/CategoryContext';
 import { type Category } from '@/db/schema';
@@ -43,7 +43,7 @@ export function DayDetailSheet({ open, onClose, day, month, year, avg, entries }
               <View key={i} style={[cardStyle(theme), { padding: 14, gap: 9 }]}>
                 <View style={styles.entryRow}>
                   <Text style={styles.slot}>{timeStr}</Text>
-                  <ProdDots value={e.productivity} accent={theme.accent} size={7} />
+                  <RatingDots value={e.rating} accent={theme.accent} size={7} />
                 </View>
                 <View style={styles.chips}>
                   {e.activities.map((a, j) => {

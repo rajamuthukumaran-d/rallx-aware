@@ -3,9 +3,9 @@ import { useTheme, useStyles } from "@/hooks/use-theme";
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 
-interface ProdDotsProps { value: number; accent: string; size?: number; }
+interface RatingDotsProps { value: number; accent: string; size?: number; }
 
-export function ProdDots({ value, accent, size = 8 }: ProdDotsProps) {
+export function RatingDots({ value, accent, size = 8 }: RatingDotsProps) {
   const theme = useTheme();
   const styles = useStyles(createStyles);
   return (

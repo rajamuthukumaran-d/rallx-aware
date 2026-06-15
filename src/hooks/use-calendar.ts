@@ -53,7 +53,7 @@ export function useCalendarData(year: number, month: number) {
 
   for (const [dayStr, dayEntries] of Object.entries(entriesByDay)) {
     const day = parseInt(dayStr, 10);
-    const sum = dayEntries.reduce((acc, curr) => acc + curr.productivity, 0);
+    const sum = dayEntries.reduce((acc, curr) => acc + curr.rating, 0);
     dayData[day] = sum / dayEntries.length;
   }
 
