@@ -73,13 +73,13 @@ export function StatsScreen() {
     donutData,
     tableData,
     totalHours,
-    avgProd,
-    prevAvgProd,
+    avgRating,
+    prevAvgRating,
     topCat,
     loading,
   } = useStats(range);
 
-  const delta = prevAvgProd !== null ? avgProd - prevAvgProd : null;
+  const delta = prevAvgRating !== null ? avgRating - prevAvgRating : null;
   const topCatEntry = topCat ? CAT[String(topCat.categoryId)] : null;
 
   const hasActiveFilter =
@@ -226,9 +226,9 @@ export function StatsScreen() {
 
             <View style={styles.summaryRow}>
               <View style={[cardStyle(theme), styles.summaryCard]}>
-                <Text style={styles.summaryTitle}>Avg. Productivity</Text>
+                <Text style={styles.summaryTitle}>Avg. Rating</Text>
                 <View style={styles.summaryVal}>
-                  <Text style={styles.bigNum}>{avgProd.toFixed(1)}</Text>
+                  <Text style={styles.bigNum}>{avgRating.toFixed(1)}</Text>
                   {delta !== null && (
                     <View style={styles.delta}>
                       <Icon
@@ -472,7 +472,7 @@ function FilterSheet({
           />
         </View>
 
-        <Text style={fsStyles.sectionTitle}>Avg. Productivity</Text>
+        <Text style={fsStyles.sectionTitle}>Avg. Rating</Text>
         <View style={fsStyles.rangeRow}>
           <TextInput
             style={fsStyles.rangeInput}

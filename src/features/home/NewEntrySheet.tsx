@@ -1,7 +1,7 @@
 import { ThemeColors } from "@/constants/theme";
 import { CategoryChip } from "@/components/CategoryChip";
 import { Icon } from "@/components/Icon";
-import { ProdSlider } from "@/components/ProdSlider";
+import { RatingSlider } from "@/components/RatingSlider";
 import { RatioEditor } from "@/components/RatioEditor";
 import { Sheet } from "@/components/Sheet";
 import type { Activity } from "@/data/mock-data";
@@ -38,14 +38,14 @@ function buildInitActs(
   return defId !== null ? [{ cat: String(defId), ratio: 1 }] : [];
 }
 
-function buildInitProd(
+function buildInitRating(
   existing: EntryWithActivities | undefined,
-  cats: { id: number; defaultProd?: number | null }[],
+  cats: { id: number; defaultRating?: number | null }[],
   defId: number | null,
 ): number {
-  if (existing) return existing.productivity;
+  if (existing) return existing.rating;
   const cat = cats.find((c) => c.id === defId);
-  return cat?.defaultProd ?? 3;
+  return cat?.defaultRating ?? 3;
 }
 
 interface Props {
@@ -79,14 +79,14 @@ export function NewEntrySheet({
 
   const [form, setForm] = useState({
     acts: [] as Activity[],
-    prod: 3,
+    rating: 3,
     note: "",
   });
   const acts = form.acts;
-  const prod = form.prod;
+  const rating = form.rating;
   const note = form.note;
   const setActs = (acts: Activity[]) => setForm((f) => ({ ...f, acts }));
-  const setProd = (prod: number) => setForm((f) => ({ ...f, prod }));
+  const setRating = (rating: number) => setForm((f) => ({ ...f, rating }));
   const setNote = (note: string) => setForm((f) => ({ ...f, note }));
   const [saving, setSaving] = useState(false);
 
@@ -97,7 +97,7 @@ export function NewEntrySheet({
       const existing = isBulk ? undefined : existingEntry;
       setForm({
         acts: buildInitActs(existing, defaultCatId),
-        prod: buildInitProd(existing, cats, defaultCatId),
+        rating: buildInitRating(existing, cats, defaultCatId),
         note: existing?.note ?? "",
       });
     }
@@ -109,7 +109,6 @@ export function NewEntrySheet({
   const toggleCat = (id: string) => {
     const idx = acts.findIndex((a) => a.cat === id);
     if (idx >= 0) {
-      if (acts.length === 1) return;
       setActs(equalize(acts.filter((a) => a.cat !== id)));
     } else {
       setActs(equalize([...acts, { cat: id, ratio: 0 }]));
@@ -130,14 +129,14 @@ export function NewEntrySheet({
           if (clash) {
             await updateEntry(clash.id, {
               note,
-              productivity: prod,
+              rating: rating,
               activities,
             });
           } else {
             await addEntry({
               entryTime: time,
               note,
-              productivity: prod,
+              rating: rating,
               source: "manual",
               activities,
             });
@@ -146,18 +145,18 @@ export function NewEntrySheet({
       } else if (isEdit) {
         await updateEntry(existingEntry!.id, {
           note,
-          productivity: prod,
+          rating: rating,
           activities,
         });
       } else {
         const clash = await getByEntryTime(entryTime);
         if (clash) {
-          await updateEntry(clash.id, { note, productivity: prod, activities });
+          await updateEntry(clash.id, { note, rating: rating, activities });
         } else {
           await addEntry({
             entryTime,
             note,
-            productivity: prod,
+            rating: rating,
             source: "manual",
             activities,
           });
@@ -270,13 +269,13 @@ export function NewEntrySheet({
 
         <View style={styles.section}>
           <View style={styles.labelRow}>
-            <Text style={styles.label}>Productivity</Text>
+            <Text style={styles.label}>Rating</Text>
             <Text style={[styles.prodNum, { color: theme.accent }]}>
-              {prod}
+              {rating}
               <Text style={styles.prodOf}> / 5</Text>
             </Text>
           </View>
-          <ProdSlider value={prod} onChange={setProd} accent={theme.accent} />
+          <RatingSlider value={rating} onChange={setRating} accent={theme.accent} />
         </View>
 
         <Text style={[styles.label, { marginTop: 18, marginBottom: 10 }]}>
