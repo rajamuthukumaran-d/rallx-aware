@@ -3,11 +3,11 @@ import { db } from './client';
 import { entries, entryActivities } from './schema';
 import { attachActivities, type EntryWithActivities } from './entryRepository';
 
-export type StatRow = { categoryId: number; hours: number; avgProd: number };
+export type StatRow = { categoryId: number; hours: number; avgRating: number };
 
-export async function getAvgProdByRange(start: string, end: string): Promise<number | null> {
+export async function getAvgRatingByRange(start: string, end: string): Promise<number | null> {
   const result = await db
-    .select({ avg: sql<number | null>`AVG(${entries.productivity})` })
+    .select({ avg: sql<number | null>`AVG(${entries.rating})` })
     .from(entries)
     .where(and(gte(entries.entryTime, start), lt(entries.entryTime, end)));
   const raw = result[0]?.avg;
@@ -19,7 +19,7 @@ export async function getStatsByRange(start: string, end: string): Promise<StatR
     .select({
       categoryId: entryActivities.categoryId,
       hours: sql<number>`COALESCE(SUM(${entryActivities.ratio}), 0)`,
-      avgProd: sql<number>`COALESCE(AVG(${entries.productivity}), 0)`,
+      avgRating: sql<number>`COALESCE(AVG(${entries.rating}), 0)`,
     })
     .from(entries)
     .innerJoin(entryActivities, eq(entryActivities.entryId, entries.id))
@@ -29,11 +29,9 @@ export async function getStatsByRange(start: string, end: string): Promise<StatR
   return rows.map((r) => ({
     categoryId: r.categoryId,
     hours: Number(r.hours),
-    avgProd: Number(r.avgProd),
+    avgRating: Number(r.avgRating),
   }));
 }
-
-
 
 export async function getEntriesByCategoryAndRange(
   categoryId: number,

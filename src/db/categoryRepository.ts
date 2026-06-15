@@ -12,7 +12,7 @@ export async function insert(data: {
   name: string;
   icon: string;
   color: string;
-  defaultProd?: number;
+  defaultRating?: number;
   isDefault?: number;
   sortOrder?: number;
 }) {
@@ -26,7 +26,7 @@ export async function insert(data: {
 
 export async function update(
   id: number,
-  data: Partial<{ name: string; icon: string; color: string; defaultProd: number; sortOrder: number }>
+  data: Partial<{ name: string; icon: string; color: string; defaultRating: number; sortOrder: number }>
 ) {
   await db.update(categories).set(data).where(eq(categories.id, id));
 }

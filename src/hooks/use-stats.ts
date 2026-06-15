@@ -1,26 +1,26 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { getStatsByRange, getAvgProdByRange } from '@/db/statsRepository';
+import { getStatsByRange, getAvgRatingByRange } from '@/db/statsRepository';
 import { useCategories } from '@/db/CategoryContext';
 import { getRangeBounds } from '@/utils/range-bounds';
 import { usePreference } from '@/hooks/use-preference';
 
 export type StatsResult = {
-  donutData:   { cat: string; hours: number }[];
-  tableData:   { cat: string; hours: number; avg: number }[];
-  totalHours:  number;
-  avgProd:     number;
-  prevAvgProd: number | null;
-  topCat:      { categoryId: number } | null;
-  loading:     boolean;
+  donutData:    { cat: string; hours: number }[];
+  tableData:    { cat: string; hours: number; avg: number }[];
+  totalHours:   number;
+  avgRating:    number;
+  prevAvgRating: number | null;
+  topCat:       { categoryId: number } | null;
+  loading:      boolean;
 };
 
 const EMPTY: Omit<StatsResult, 'loading'> = {
   donutData: [],
   tableData: [],
   totalHours: 0,
-  avgProd: 0,
-  prevAvgProd: null,
+  avgRating: 0,
+  prevAvgRating: null,
   topCat: null,
 };
 
@@ -32,7 +32,6 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Re-fetch when the Stats tab is focused (skip initial focus — useEffect handles mount)
   const isFirstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -51,10 +50,10 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
       setLoading(true);
       try {
         const [start, end, prevStart, prevEnd] = getRangeBounds(range, weekStart);
-        const [rows, avgProdValue, prevAvgProdValue] = await Promise.all([
+        const [rows, avgRatingValue, prevAvgRatingValue] = await Promise.all([
           getStatsByRange(start, end),
-          getAvgProdByRange(start, end),
-          getAvgProdByRange(prevStart, prevEnd),
+          getAvgRatingByRange(start, end),
+          getAvgRatingByRange(prevStart, prevEnd),
         ]);
         if (cancelled) return;
 
@@ -63,10 +62,9 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
         const tableData = rows.map((r) => ({
           cat: String(r.categoryId),
           hours: r.hours,
-          avg: r.avgProd,
+          avg: r.avgRating,
         }));
 
-        // Sort by hours DESC
         tableData.sort((a, b) => b.hours - a.hours);
 
         const donutData = rows.map((r) => ({ cat: String(r.categoryId), hours: r.hours }));
@@ -75,8 +73,8 @@ export function useStats(range: 'today' | 'week' | 'month'): StatsResult {
           donutData,
           tableData,
           totalHours,
-          avgProd: avgProdValue ?? 0,
-          prevAvgProd: prevAvgProdValue,
+          avgRating: avgRatingValue ?? 0,
+          prevAvgRating: prevAvgRatingValue,
           topCat: rows.length > 0 ? { categoryId: rows[0].categoryId } : null,
         });
       } catch (e) {

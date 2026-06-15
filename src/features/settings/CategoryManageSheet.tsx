@@ -94,7 +94,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
       icon: pending.icon,
       name: pending.name.trim(),
       color: CAT_PALETTE[cats.length % CAT_PALETTE.length],
-      defaultProd: 3,
+      defaultRating: 3,
     });
     setPending(null);
   };

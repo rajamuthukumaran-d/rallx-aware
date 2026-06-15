@@ -5,7 +5,7 @@ import { useCategories } from '@/db/CategoryContext';
 import { cardStyle, dm , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { CategoryChip } from '@/components/CategoryChip';
-import { ProdDots } from '@/components/ProdDots';
+import { RatingDots } from '@/components/RatingDots';
 import { RatioBar } from '@/components/RatioBar';
 import { Icon } from '@/components/Icon';
 import type { EntryWithActivities } from '@/db/entryRepository';
@@ -47,7 +47,7 @@ export function EntryCard({ entry, onPress, onLongPress, selected, selecting }: 
               <Icon name="check" size={14} strokeWidth={3} color="#fff" />
             </View>
           )}
-          <ProdDots value={entry.productivity} accent={theme.accent} />
+          <RatingDots value={entry.rating} accent={theme.accent} />
         </View>
       </View>
       <View style={styles.chips}>

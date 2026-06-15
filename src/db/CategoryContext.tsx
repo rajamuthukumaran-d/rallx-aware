@@ -6,8 +6,8 @@ import type { Category } from './schema';
 interface CategoryContextValue {
   cats: Category[];
   defaultCatId: number | null;
-  addCat: (data: { name: string; icon: string; color: string; defaultProd?: number }) => Promise<void>;
-  updateCat: (id: number, data: Partial<{ name: string; icon: string; color: string; defaultProd: number; sortOrder: number }>) => Promise<void>;
+  addCat: (data: { name: string; icon: string; color: string; defaultRating?: number }) => Promise<void>;
+  updateCat: (id: number, data: Partial<{ name: string; icon: string; color: string; defaultRating: number; sortOrder: number }>) => Promise<void>;
   removeCat: (id: number) => Promise<void>;
   migrateCat: (fromId: number, toId: number) => Promise<void>;
   setDefault: (id: number) => Promise<void>;
