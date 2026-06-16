@@ -57,10 +57,6 @@ export function LockGate({ children }: { children: React.ReactNode }) {
     if (status !== 'biometrics') return;
     let cancelled = false;
     (async () => {
-      const hasHardware = await LocalAuthentication.hasHardwareAsync();
-      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-      if (cancelled) return;
-      if (!hasHardware || !isEnrolled) { setStatus('pin'); return; }
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: 'Unlock Rallx Aware',
         cancelLabel: 'Use PIN',
@@ -135,12 +131,11 @@ export function LockGate({ children }: { children: React.ReactNode }) {
               </Text>
             )}
 
-            {(status === 'pin' || status === 'biometrics') && (
+            {status === 'pin' && (
               <PinPad
                 value={pinValue}
                 onChange={handlePinChange}
                 onComplete={handlePinComplete}
-                disabled={status === 'biometrics'}
                 error={pinError}
               />
             )}
