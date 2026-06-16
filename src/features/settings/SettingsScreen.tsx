@@ -10,6 +10,8 @@ import { ThemeSheet } from './ThemeSheet';
 import { AccentSheet } from './AccentSheet';
 import { WeekStartSheet, type WeekStart } from './WeekStartSheet';
 import { BackupSheet } from './BackupSheet';
+import { LockSetupSheet } from '@/features/lock/LockSetupSheet';
+import { useLock } from '@/hooks/use-lock';
 import { useCategories } from '@/db/CategoryContext';
 import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
@@ -45,6 +47,8 @@ export function SettingsScreen() {
   const [accentSheet, setAccentSheet] = useState(false);
   const [weekStartSheet, setWeekStartSheet] = useState(false);
   const [backupSheet, setBackupSheet] = useState(false);
+  const [lockSheet, setLockSheet] = useState(false);
+  const { isEnabled: lockEnabled, isBiometricsEnabled: lockBio } = useLock();
 
   const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent', 'theme_weekStart']);
   const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
@@ -55,6 +59,7 @@ export function SettingsScreen() {
 
   const fmtTime = `${reminder.startH} ${reminder.startAmpm}–${reminder.endH} ${reminder.endAmpm}`;
   const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? 'None';
+  const lockLabel = !lockEnabled ? 'Off' : lockBio ? 'PIN + Fingerprint' : 'PIN';
 
   return (
     <View style={styles.container}>
@@ -118,6 +123,12 @@ export function SettingsScreen() {
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
 
+        <SectionLabel accent={theme.accent}>Security</SectionLabel>
+        <Pressable onPress={() => setLockSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
+          <RowText label="App Lock" sub={lockLabel} />
+          <Icon name="chevR" size={20} color={theme.colors.onFaint} />
+        </Pressable>
+
         <SectionLabel accent={theme.accent}>Data</SectionLabel>
         <Pressable onPress={() => setBackupSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
           <RowText label="Backup & Restore" sub="Export or restore your data" />
@@ -149,6 +160,7 @@ export function SettingsScreen() {
       <WeekStartSheet open={weekStartSheet} onClose={() => setWeekStartSheet(false)}
         value={weekStartsOn} onSelect={(v) => set('theme_weekStart', v)} />
       <BackupSheet open={backupSheet} onClose={() => setBackupSheet(false)} />
+      <LockSetupSheet open={lockSheet} onClose={() => setLockSheet(false)} />
     </View>
   );
 }
