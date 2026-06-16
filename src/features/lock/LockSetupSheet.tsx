@@ -9,14 +9,14 @@ import { useLock } from '@/hooks/use-lock';
 import { ThemeColors, cardStyle } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 
-type Step = 'enter' | 'confirm' | 'bio' | 'verify';
+type Step = 'enter' | 'confirm' | 'bio' | 'verify' | 'manage' | 'change_enter' | 'change_confirm';
 
 interface Props { open: boolean; onClose: () => void; }
 
 export function LockSetupSheet({ open, onClose }: Props) {
   const styles = useStyles(createStyles);
   const theme = useTheme();
-  const { isEnabled, pin, setPin, setEnabled, setBiometrics, clearAll } = useLock();
+  const { isEnabled, isBiometricsEnabled, pin, setPin, setEnabled, setBiometrics, clearAll } = useLock();
 
   const pinRef = useRef(pin);
   useEffect(() => { pinRef.current = pin; });
@@ -57,8 +57,7 @@ export function LockSetupSheet({ open, onClose }: Props) {
   const handlePinComplete = (entered: string) => {
     if (step === 'verify') {
       if (entered === pinRef.current) {
-        clearAll();
-        onClose();
+        setForm(f => ({ ...f, step: 'manage', pinValue: '', firstPin: '', error: undefined }));
       } else {
         setForm(f => ({ ...f, pinValue: '', error: 'Incorrect PIN.' }));
       }
@@ -83,6 +82,22 @@ export function LockSetupSheet({ open, onClose }: Props) {
         setEnabled(true);
         onClose();
       }
+      return;
+    }
+
+    if (step === 'change_enter') {
+      setForm(f => ({ ...f, firstPin: entered, pinValue: '', step: 'change_confirm' }));
+      return;
+    }
+
+    if (step === 'change_confirm') {
+      if (entered !== firstPin) {
+        setForm(f => ({ ...f, pinValue: '', firstPin: '', step: 'change_enter', error: "PINs don't match. Try again." }));
+        return;
+      }
+      setForm(f => ({ ...f, pinValue: '', firstPin: '', error: undefined }));
+      setPin(entered);
+      onClose();
     }
   };
 
@@ -98,13 +113,19 @@ export function LockSetupSheet({ open, onClose }: Props) {
     enter: 'Set PIN',
     confirm: 'Confirm PIN',
     bio: 'Biometric Unlock',
-    verify: 'Disable App Lock',
+    verify: 'Manage App Lock',
+    manage: 'App Lock',
+    change_enter: 'Change PIN',
+    change_confirm: 'Change PIN',
   };
   const SUBTITLES: Record<Step, string> = {
     enter: 'Choose a 4-digit PIN to lock the app.',
     confirm: 'Re-enter your PIN to confirm.',
     bio: 'Optionally enable fingerprint or face unlock.',
-    verify: 'Enter your current PIN to disable app lock.',
+    verify: 'Enter your PIN to continue.',
+    manage: 'Manage your PIN and biometric settings.',
+    change_enter: 'Enter a new 4-digit PIN.',
+    change_confirm: 'Re-enter your new PIN to confirm.',
   };
 
   return (
@@ -118,7 +139,7 @@ export function LockSetupSheet({ open, onClose }: Props) {
         </View>
         <Text style={styles.subtitle}>{SUBTITLES[step]}</Text>
 
-        {step !== 'bio' && (
+        {step !== 'bio' && step !== 'manage' && (
           <View style={styles.padWrap}>
             <PinPad
               value={pinValue}
@@ -149,6 +170,41 @@ export function LockSetupSheet({ open, onClose }: Props) {
               accessibilityLabel="Enable Lock"
             >
               <Text style={styles.enableBtnTxt}>Enable Lock</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {step === 'manage' && (
+          <View style={styles.bioSection}>
+            {deviceHasBio && (
+              <View style={[cardStyle(theme), styles.bioRow]}>
+                <Text style={styles.bioLabel}>Fingerprint / Face</Text>
+                <Toggle
+                  on={isBiometricsEnabled}
+                  accent={theme.accent}
+                  onPress={() => setBiometrics(!isBiometricsEnabled)}
+                />
+              </View>
+            )}
+            <Pressable
+              style={[cardStyle(theme), styles.bioRow]}
+              onPress={() => setForm(f => ({ ...f, step: 'change_enter', pinValue: '', firstPin: '', error: undefined }))}
+              accessibilityRole="button"
+              accessibilityLabel="Change PIN"
+            >
+              <Text style={styles.bioLabel}>Change PIN</Text>
+              <Icon name="chevR" size={20} color={theme.colors.onFaint} />
+            </Pressable>
+            <Text style={styles.bioHint}>
+              {"If you forget your PIN, you'll need to reinstall the app to regain access."}
+            </Text>
+            <Pressable
+              style={[styles.enableBtn, { backgroundColor: theme.colors.error }]}
+              onPress={() => { clearAll(); onClose(); }}
+              accessibilityRole="button"
+              accessibilityLabel="Disable App Lock"
+            >
+              <Text style={styles.enableBtnTxt}>Disable App Lock</Text>
             </Pressable>
           </View>
         )}
