@@ -14,6 +14,7 @@ import * as Notifications from 'expo-notifications';
 import { NotificationProvider, useNotification } from '@/notifications/NotificationContext';
 import { requestPermissions, scheduleReminders } from '@/notifications/reminderService';
 import { storage } from '@/storage';
+import { LockGate } from '@/features/lock/LockGate';
 type NavBarProps = {
   state: { index: number };
   navigation: { navigate: (name: string) => void };
@@ -177,8 +178,10 @@ export default function RootLayout() {
           <NotificationProvider>
             <CategoryProvider>
               <EntryProvider>
-                <NotificationSetup />
-                <AppShell />
+                <LockGate>
+                  <NotificationSetup />
+                  <AppShell />
+                </LockGate>
               </EntryProvider>
             </CategoryProvider>
           </NotificationProvider>
