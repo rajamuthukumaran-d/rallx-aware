@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { EntryCard } from '@/components/EntryCard';
 import { NewEntrySheet } from './NewEntrySheet';
 import { SelectionBar } from './SelectionBar';
+import { FilterPanel } from './FilterPanel';
 import { useEntries } from '@/hooks/use-entries';
 import { usePreference } from '@/hooks/use-preference';
 import { cardStyle, dm, BottomTabInset , ThemeColors } from '@/constants/theme';
@@ -62,8 +63,16 @@ export function HomeScreen() {
   const theme = useTheme();
   const m = dm(theme.density);
   const [dayOffset, setDayOffset] = useState(0);
-  const { prefs: slotPrefs, set: setSlotPref } = usePreference(['home-show-empty-slots']);
+  const { prefs: slotPrefs, set: setSlotPref } = usePreference([
+    'home-show-empty-slots',
+    'home-filter-start-hour',
+    'home-filter-end-hour',
+  ]);
   const showEmpty = Boolean(slotPrefs['home-show-empty-slots'] ?? true);
+  const startHour = Number(slotPrefs['home-filter-start-hour'] ?? 0);
+  const endHour = Number(slotPrefs['home-filter-end-hour'] ?? 23);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const isFilterActive = startHour !== 0 || endHour !== 23 || !showEmpty;
   const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
@@ -75,7 +84,7 @@ export function HomeScreen() {
   const isSelecting = selectedSlots.size > 0;
 
   const dateISO = offsetToDateISO(dayOffset);
-  const todaySlot = useMemo(() => currentSlotTime(), [dayOffset]);
+  const todaySlot = currentSlotTime();
   const { entries, refresh } = useEntries(dateISO);
 
   const makeSlotOnLayout = useCallback(
@@ -184,7 +193,17 @@ export function HomeScreen() {
     });
   };
 
-  const visibleSlots = showEmpty ? slots : slots.filter((s) => entryMap[s] !== undefined);
+  const visibleSlots = useMemo(() => {
+    let filtered = slots.filter((s) => {
+      const h = parseInt(s.slice(11, 13), 10);
+      if (isNaN(h)) return true;
+      return h >= startHour && h <= endHour;
+    });
+    if (!showEmpty) {
+      filtered = filtered.filter((s) => entryMap[s] !== undefined);
+    }
+    return filtered;
+  }, [slots, entryMap, startHour, endHour, showEmpty]);
 
   return (
     <View style={styles.container}>
@@ -204,14 +223,27 @@ export function HomeScreen() {
             <Icon name="chevR" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
-        <Pressable onPress={() => setSlotPref('home-show-empty-slots', !showEmpty)} style={styles.iconBtn}>
+        <Pressable onPress={() => setFilterOpen((o) => !o)} style={styles.iconBtn}>
           <Icon
-            name={showEmpty ? 'eye' : 'eyeOff'}
+            name="filter"
             size={20}
-            color={showEmpty ? theme.accent : theme.colors.onVar}
+            color={isFilterActive ? theme.accent : theme.colors.onVar}
           />
         </Pressable>
       </View>
+
+      <FilterPanel
+        open={filterOpen}
+        startHour={startHour}
+        endHour={endHour}
+        showEmpty={showEmpty}
+        onHourRangeChange={(start, end) => {
+          setSlotPref('home-filter-start-hour', start);
+          setSlotPref('home-filter-end-hour', end);
+        }}
+        onShowEmptyChange={(v) => setSlotPref('home-show-empty-slots', v)}
+      />
+
       <ScrollView
         ref={scrollViewRef}
         style={styles.scroll}
