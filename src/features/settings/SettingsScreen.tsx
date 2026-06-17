@@ -32,7 +32,7 @@ export function SettingsScreen() {
     'reminder_repeat',
   ]);
 
-  const reminderOn = (reminderPrefs['reminder_on'] as boolean) ?? true;
+  const reminderOn = (reminderPrefs['reminder_on'] as boolean) ?? false;
   const reminder: ReminderValue = {
     startH: (reminderPrefs['reminder_start_h'] as number) ?? 8,
     startAmpm: (reminderPrefs['reminder_start_ampm'] as 'AM' | 'PM') ?? 'AM',
@@ -153,7 +153,7 @@ export function SettingsScreen() {
         }}
       />
       <ThemeSheet open={themeSheet} onClose={() => setThemeSheet(false)}
-        value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'dark'} onSelect={(v) => set('theme_colorScheme', v)} />
+        value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'system'} onSelect={(v) => set('theme_colorScheme', v)} />
       <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}
         value={storedAccent} onSelect={(v) => { set('theme_accent', v); set('theme_systemAccent', false); }}
         useSystemAccent={theme.useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />

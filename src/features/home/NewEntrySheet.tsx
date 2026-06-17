@@ -72,7 +72,7 @@ export function NewEntrySheet({
   const { cats, defaultCatId } = useCategories();
   const { addEntry, updateEntry, removeEntry } = useEntryMutations();
   const { prefs, set } = usePreference([CAT_LAYOUT_KEY]);
-  const isGrid = Boolean(prefs[CAT_LAYOUT_KEY] ?? false);
+  const isGrid = Boolean(prefs[CAT_LAYOUT_KEY] ?? true);
 
   const isEdit = !!existingEntry;
   const isBulk = (entryTimes?.length ?? 0) > 0;

@@ -3,7 +3,7 @@ import { db } from './client';
 import { categories } from './schema';
 
 const DEFAULTS = [
-  { name: 'Work',           icon: '💻', color: '#5B8DEF', defaultRating: 5, isDefault: 1, sortOrder: 0  },
+  { name: 'Work',           icon: '💻', color: '#5B8DEF', defaultRating: 5, isDefault: 0, sortOrder: 0  },
   { name: 'Meetings',       icon: '📅', color: '#C77DFF', defaultRating: 3, isDefault: 0, sortOrder: 1  },
   { name: 'Learning',       icon: '📚', color: '#F45B8B', defaultRating: 4, isDefault: 0, sortOrder: 2  },
   { name: 'Exercise',       icon: '🏃', color: '#52C77A', defaultRating: 4, isDefault: 0, sortOrder: 3  },
