@@ -5,7 +5,7 @@ import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { Toggle } from '@/components/Toggle';
 import { PinPad } from './PinPad';
-import { useLock } from '@/hooks/use-lock';
+import { useLock, readLockState } from '@/hooks/use-lock';
 import { ThemeColors, cardStyle } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 
@@ -16,7 +16,7 @@ interface Props { open: boolean; onClose: () => void; }
 export function LockSetupSheet({ open, onClose }: Props) {
   const styles = useStyles(createStyles);
   const theme = useTheme();
-  const { isEnabled, isBiometricsEnabled, pin, setPin, setEnabled, setBiometrics, clearAll } = useLock();
+  const { isBiometricsEnabled, pin, setPin, setEnabled, setBiometrics, clearAll } = useLock();
 
   const pinRef = useRef(pin);
   useEffect(() => { pinRef.current = pin; });
@@ -30,15 +30,27 @@ export function LockSetupSheet({ open, onClose }: Props) {
   });
   const { step, pinValue, firstPin, enableBio, error } = form;
   const [deviceHasBio, setDeviceHasBio] = useState(false);
+  const verifyAttemptsRef = useRef(0);
+  const [verifyLockoutEnd, setVerifyLockoutEnd] = useState<number | null>(null);
+  const [verifyCountdown, setVerifyCountdown] = useState(30);
 
   // Reset form state when the sheet re-opens (render-phase update — React discards and immediately retries)
+  // Read lock state directly from MMKV so the step is correct even if the reactive `isEnabled` hasn't settled yet.
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
     if (open) {
-      setForm({ step: isEnabled ? 'verify' : 'enter', pinValue: '', firstPin: '', enableBio: false, error: undefined });
+      const { isEnabled: currentIsEnabled } = readLockState();
+      setForm({ step: currentIsEnabled ? 'verify' : 'enter', pinValue: '', firstPin: '', enableBio: false, error: undefined });
+      setVerifyLockoutEnd(null);
     }
   }
+
+  // Reset verify attempt counter when the sheet opens (ref mutation must happen in an effect, not during render)
+  useEffect(() => {
+    if (!open) return;
+    verifyAttemptsRef.current = 0;
+  }, [open]);
 
   // Check biometrics hardware when the sheet opens (external system sync — correct use of effect)
   useEffect(() => {
@@ -50,6 +62,23 @@ export function LockSetupSheet({ open, onClose }: Props) {
     })();
   }, [open]);
 
+  // 30-second lockout after 5 wrong verify attempts (mirrors LockGate's lockout policy)
+  useEffect(() => {
+    if (!verifyLockoutEnd) return;
+    const interval = setInterval(() => {
+      const remaining = Math.ceil((verifyLockoutEnd - Date.now()) / 1000);
+      if (remaining <= 0) {
+        clearInterval(interval);
+        setVerifyLockoutEnd(null);
+        verifyAttemptsRef.current = 0;
+        setForm(f => ({ ...f, pinValue: '', error: undefined }));
+      } else {
+        setVerifyCountdown(remaining);
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [verifyLockoutEnd]);
+
   const handlePinChange = (v: string) => {
     setForm(f => ({ ...f, pinValue: v, ...(f.error ? { error: undefined } : {}) }));
   };
@@ -59,7 +88,15 @@ export function LockSetupSheet({ open, onClose }: Props) {
       if (entered === pinRef.current) {
         setForm(f => ({ ...f, step: 'manage', pinValue: '', firstPin: '', error: undefined }));
       } else {
-        setForm(f => ({ ...f, pinValue: '', error: 'Incorrect PIN.' }));
+        const next = verifyAttemptsRef.current + 1;
+        verifyAttemptsRef.current = next;
+        if (next >= 5) {
+          setVerifyLockoutEnd(Date.now() + 30_000);
+          setVerifyCountdown(30);
+          setForm(f => ({ ...f, pinValue: '', error: undefined }));
+        } else {
+          setForm(f => ({ ...f, pinValue: '', error: `Incorrect PIN. ${5 - next} attempt${5 - next === 1 ? '' : 's'} remaining.` }));
+        }
       }
       return;
     }
@@ -145,7 +182,8 @@ export function LockSetupSheet({ open, onClose }: Props) {
               value={pinValue}
               onChange={handlePinChange}
               onComplete={handlePinComplete}
-              error={error}
+              disabled={!!verifyLockoutEnd}
+              error={verifyLockoutEnd ? `Too many attempts. Try again in ${verifyCountdown}s.` : error}
             />
           </View>
         )}

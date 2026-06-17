@@ -22,6 +22,12 @@ export function useLock() {
   };
 }
 
+export function clearLockStateSync() {
+  storage.remove('lock_enabled');
+  storage.remove('lock_pin');
+  storage.remove('lock_biometrics');
+}
+
 export function readLockState(): { isEnabled: boolean; isBiometricsEnabled: boolean; pin: string } {
   const parse = <T>(key: string, fallback: T): T => {
     const raw = storage.getString(key);
