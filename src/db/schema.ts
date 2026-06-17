@@ -40,5 +40,3 @@ export type Entry            = typeof entries.$inferSelect;
 export type NewEntry         = typeof entries.$inferInsert;
 export type EntryActivity    = typeof entryActivities.$inferSelect;
 export type NewEntryActivity = typeof entryActivities.$inferInsert;
-export type RallxMeta        = typeof rallxMeta.$inferSelect;
-export type NewRallxMeta     = typeof rallxMeta.$inferInsert;
