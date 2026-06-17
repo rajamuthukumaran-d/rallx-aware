@@ -41,4 +41,16 @@ sqlite.execute(`
   ON entry_activities(entry_id, category_id)
 `);
 
+sqlite.execute(`
+  CREATE TABLE IF NOT EXISTS rallx_meta (
+    app_id TEXT PRIMARY KEY,
+    schema_version INTEGER NOT NULL
+  )
+`);
+
+sqlite.execute(`
+  INSERT OR IGNORE INTO rallx_meta (app_id, schema_version)
+  VALUES ('com.rallx.aware', 1)
+`);
+
 export const db = drizzle(sqlite);
