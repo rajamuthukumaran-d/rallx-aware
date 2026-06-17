@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
@@ -66,11 +66,25 @@ export function HomeScreen() {
   const showEmpty = Boolean(slotPrefs['home-show-empty-slots'] ?? true);
   const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const scrollViewRef = useRef<ScrollView>(null);
+  const slotLayouts = useRef<Record<string, { y: number; height: number }>>({});
+  const [scrollViewHeight, setScrollViewHeight] = useState(0);
+  const isInitialMount = useRef(true);
+  const [layoutsVersion, setLayoutsVersion] = useState(0);
   const [selectedSlots, setSelectedSlots] = useState<Set<string>>(new Set());
   const isSelecting = selectedSlots.size > 0;
 
   const dateISO = offsetToDateISO(dayOffset);
+  const todaySlot = useMemo(() => currentSlotTime(), [dayOffset]);
   const { entries, refresh } = useEntries(dateISO);
+
+  const makeSlotOnLayout = useCallback(
+    (slot: string) => (e: { nativeEvent: { layout: { y: number; height: number } } }) => {
+      slotLayouts.current[slot] = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height };
+      if (dayOffset === 0 && slot === todaySlot) setLayoutsVersion((v) => v + 1);
+    },
+    [dayOffset, todaySlot],
+  );
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
@@ -118,6 +132,26 @@ export function HomeScreen() {
     openSheet(pendingSheetTime, entryMap[pendingSheetTime]);
     setPendingSheetTime(null);
   }, [pendingSheetTime, dateISO, entryMap]);
+
+  useEffect(() => {
+    if (dayOffset !== 0) {
+      slotLayouts.current = {};
+    }
+  }, [dayOffset]);
+
+  // requestAnimationFrame defers until after onLayout callbacks have fired on the native side.
+  useEffect(() => {
+    if (dayOffset !== 0) return;
+    const frame = requestAnimationFrame(() => {
+      const layout = slotLayouts.current[todaySlot];
+      if (!layout || scrollViewHeight === 0) return;
+      const targetY = layout.y - scrollViewHeight / 2 + layout.height / 2;
+      const animated = !isInitialMount.current;
+      isInitialMount.current = false;
+      scrollViewRef.current?.scrollTo({ y: Math.max(0, targetY), animated });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [dayOffset, scrollViewHeight, layoutsVersion, todaySlot]);
 
   const handleFab = () => {
     const slot = currentSlotTime();
@@ -179,8 +213,10 @@ export function HomeScreen() {
         </Pressable>
       </View>
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scroll}
         contentContainerStyle={{ padding: 16, gap: m.gap, paddingBottom: BottomTabInset + 40 }}
+        onLayout={(e) => setScrollViewHeight(e.nativeEvent.layout.height)}
       >
         {visibleSlots.length === 0 ? (
           <Text style={styles.placeholder}>
@@ -191,44 +227,52 @@ export function HomeScreen() {
             const entry = entryMap[slot];
             if (entry) {
               return (
-                <EntryCard
+                <View
                   key={slot}
-                  entry={entry}
-                  selected={selectedSlots.has(slot)}
-                  selecting={isSelecting}
-                  onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot, entry))}
-                  onLongPress={() => toggleSlot(slot)}
-                />
+                  onLayout={makeSlotOnLayout(slot)}
+                >
+                  <EntryCard
+                    entry={entry}
+                    selected={selectedSlots.has(slot)}
+                    selecting={isSelecting}
+                    onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot, entry))}
+                    onLongPress={() => toggleSlot(slot)}
+                  />
+                </View>
               );
             }
             return (
-              <Pressable
+              <View
                 key={slot}
-                onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot))}
-                onLongPress={() => toggleSlot(slot)}
-                style={[
-                  cardStyle(theme),
-                  styles.emptySlot,
-                  selectedSlots.has(slot) && {
-                    borderColor: theme.accent,
-                    borderWidth: 2,
-                    borderStyle: 'solid',
-                  },
-                  isSelecting && !selectedSlots.has(slot) && { opacity: 0.5 },
-                ]}
+                onLayout={makeSlotOnLayout(slot)}
               >
-                <View style={[styles.plusCircle, { backgroundColor: theme.colors.surfaceHi }]}>
-                  {selectedSlots.has(slot) ? (
-                    <Icon name="check" size={20} color={theme.accent} />
-                  ) : (
-                    <Icon name="plus" size={20} color={theme.accent} />
-                  )}
-                </View>
-                <View style={{ gap: 3 }}>
-                  <Text style={styles.emptyTime}>{slotLabel(slot)}</Text>
-                  <Text style={styles.emptyHint}>Nothing logged yet — tap to add</Text>
-                </View>
-              </Pressable>
+                <Pressable
+                  onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot))}
+                  onLongPress={() => toggleSlot(slot)}
+                  style={[
+                    cardStyle(theme),
+                    styles.emptySlot,
+                    selectedSlots.has(slot) && {
+                      borderColor: theme.accent,
+                      borderWidth: 2,
+                      borderStyle: 'solid',
+                    },
+                    isSelecting && !selectedSlots.has(slot) && { opacity: 0.5 },
+                  ]}
+                >
+                  <View style={[styles.plusCircle, { backgroundColor: theme.colors.surfaceHi }]}>
+                    {selectedSlots.has(slot) ? (
+                      <Icon name="check" size={20} color={theme.accent} />
+                    ) : (
+                      <Icon name="plus" size={20} color={theme.accent} />
+                    )}
+                  </View>
+                  <View style={{ gap: 3 }}>
+                    <Text style={styles.emptyTime}>{slotLabel(slot)}</Text>
+                    <Text style={styles.emptyHint}>Nothing logged yet — tap to add</Text>
+                  </View>
+                </Pressable>
+              </View>
             );
           })
         )}
