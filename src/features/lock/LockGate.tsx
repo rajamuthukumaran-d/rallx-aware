@@ -6,7 +6,7 @@ import Animated, {
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useStyles, useTheme } from '@/hooks/use-theme';
 import { ThemeColors } from '@/constants/theme';
-import { readLockState } from '@/hooks/use-lock';
+import { readLockState, clearLockStateSync } from '@/hooks/use-lock';
 import { PinPad } from './PinPad';
 
 type LockStatus = 'unlocked' | 'biometrics' | 'pin' | 'locked_out';
@@ -17,7 +17,15 @@ function deriveInitialStatus(isEnabled: boolean, isBiometricsEnabled: boolean): 
 }
 
 export function LockGate({ children }: { children: React.ReactNode }) {
-  const [lockInit] = useState(() => readLockState());
+  const [lockInit] = useState(() => {
+    const s = readLockState();
+    // Corrupted state: lock marked enabled but no PIN stored — self-heal to avoid permanent lockout
+    if (s.isEnabled && s.pin === '') {
+      clearLockStateSync();
+      return { isEnabled: false, isBiometricsEnabled: false, pin: '' };
+    }
+    return s;
+  });
   const [status, setStatus] = useState<LockStatus>(() =>
     deriveInitialStatus(lockInit.isEnabled, lockInit.isBiometricsEnabled)
   );
@@ -39,6 +47,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hideOverlay) return;
+    // eslint-disable-next-line react-hooks/immutability
     overlayOpacity.value = withTiming(0, { duration: 300 }, () => {
       runOnJS(setOverlayMounted)(false);
     });
@@ -57,13 +66,17 @@ export function LockGate({ children }: { children: React.ReactNode }) {
     if (status !== 'biometrics') return;
     let cancelled = false;
     (async () => {
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock Rallx Aware',
-        cancelLabel: 'Use PIN',
-        disableDeviceFallback: true,
-      });
-      if (cancelled) return;
-      if (result.success) { unlock(); } else { setStatus('pin'); }
+      try {
+        const result = await LocalAuthentication.authenticateAsync({
+          promptMessage: 'Unlock Rallx Aware',
+          cancelLabel: 'Use PIN',
+          disableDeviceFallback: true,
+        });
+        if (cancelled) return;
+        if (result.success) { unlock(); } else { setStatus('pin'); }
+      } catch {
+        if (!cancelled) setStatus('pin');
+      }
     })();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +98,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
       } else {
         setCountdown(remaining);
       }
-    }, 500);
+    }, 1000);
     return () => clearInterval(interval);
   }, [status]);
 
@@ -117,7 +130,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
     <>
       {children}
       {overlayMounted && (
-        <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, overlayStyle]}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, hideOverlay ? overlayStyle : { opacity: 1 }]}>
           <View style={styles.content}>
             <Text style={styles.appName}>Rallx Aware</Text>
 
