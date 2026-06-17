@@ -1,7 +1,7 @@
 import { ThemeColors } from "@/constants/theme";
 import { CategoryChip } from "@/components/CategoryChip";
 import { Icon } from "@/components/Icon";
-import { RatingSlider } from "@/components/RatingSlider";
+import { StarRating } from "@/components/StarRating";
 import { RatioEditor } from "@/components/RatioEditor";
 import { Sheet } from "@/components/Sheet";
 import type { Activity } from "@/data/mock-data";
@@ -275,7 +275,7 @@ export function NewEntrySheet({
               <Text style={styles.prodOf}> / 5</Text>
             </Text>
           </View>
-          <RatingSlider value={rating} onChange={setRating} accent={theme.accent} />
+          <StarRating value={rating} onChange={setRating} accent={theme.accent} />
         </View>
 
         <Text style={[styles.label, { marginTop: 18, marginBottom: 10 }]}>
