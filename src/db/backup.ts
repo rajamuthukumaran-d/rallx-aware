@@ -18,7 +18,7 @@ export async function exportDb(): Promise<void> {
   }
 
   const dbUri = toFileUri(sqlite.getDbPath());
-  const destFile = new File(Paths.cache, `rallx-aware_backup_${localDateISO(new Date())}.db`);
+  const destFile = new File(Paths.cache, `rallx-aware_backup_${localDateISO(new Date())}.rallxdb`);
 
   await new File(dbUri).copy(destFile, { overwrite: true });
 
