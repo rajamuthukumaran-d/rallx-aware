@@ -52,7 +52,10 @@ export function FilterPanel({
     <Animated.View style={[styles.outer, containerStyle]}>
       <View
         style={styles.inner}
-        onLayout={(e) => setContentHeight(e.nativeEvent.layout.height)}
+        onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          if (h > 0) setContentHeight(h);
+        }}
       >
 
         {/* Hour range section — dimmed when showEmpty is off */}

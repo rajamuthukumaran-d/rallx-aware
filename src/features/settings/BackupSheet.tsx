@@ -66,7 +66,10 @@ export function BackupSheet({ open, onClose }: Props) {
               setRestoring(true);
               try {
                 const { requiresManualRestart } = await restoreDb(uri);
-                if (!requiresManualRestart) return; // reload in flight — component tears down
+                if (!requiresManualRestart) {
+                  setRestoring(false);
+                  return; // reload in flight — component tears down
+                }
                 setRestoring(false);
                 onClose();
                 Alert.alert('Restore complete', 'Please close and reopen the app to apply the backup.');

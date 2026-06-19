@@ -1,5 +1,5 @@
 // src/features/home/HourRangeSlider.tsx
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useMemo } from 'react';
 import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -47,13 +47,20 @@ export function HourRangeSlider({
   const leftStartX = useSharedValue(0);
   const rightStartX = useSharedValue(0);
 
+  // Last committed (snapped) hour values — read by the opposite gesture's onEnd
+  // so a simultaneous multi-touch drag doesn't pass an intermediate pixel position
+  // to onChange as the peer thumb's committed hour.
+  const snappedStartHour = useSharedValue(startHour);
+  const snappedEndHour = useSharedValue(endHour);
+
   const handleTrackLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     trackWidthRef.current = w;
     trackWidthSv.value = w;
-    // Sync thumb positions to current prop values now that we have a real width
     leftXSv.value = (startHour / MAX_HOUR_INDEX) * w;
     rightXSv.value = (endHour / MAX_HOUR_INDEX) * w;
+    snappedStartHour.value = startHour;
+    snappedEndHour.value = endHour;
   };
 
   // Re-sync positions when props change after mount (e.g. MMKV loads a persisted value)
@@ -62,59 +69,73 @@ export function HourRangeSlider({
     if (w === 0) return;
     leftXSv.value = (startHour / MAX_HOUR_INDEX) * w;
     rightXSv.value = (endHour / MAX_HOUR_INDEX) * w;
+    snappedStartHour.value = startHour;
+    snappedEndHour.value = endHour;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startHour, endHour]);
 
-  const leftGesture = Gesture.Pan()
-    .enabled(!disabled)
-    .hitSlop({ top: 14, bottom: 14, left: 14, right: 14 })
-    .onBegin(() => {
-      leftStartX.value = leftXSv.value;
-    })
-    .onChange((e) => {
-      const minGap = trackWidthSv.value / MAX_HOUR_INDEX;
-      // eslint-disable-next-line react-hooks/immutability
-      leftXSv.value = Math.max(
-        0,
-        Math.min(leftStartX.value + e.translationX, rightXSv.value - minGap),
-      );
-    })
-    .onEnd(() => {
-      const tw = trackWidthSv.value;
-      if (tw === 0) return;
-      const currentEnd = Math.round((rightXSv.value / tw) * MAX_HOUR_INDEX);
-      const raw = Math.round((leftXSv.value / tw) * MAX_HOUR_INDEX);
-      const safeEnd = Math.max(1, currentEnd);
-      const snapped = Math.max(0, Math.min(raw, safeEnd - 1));
-      // eslint-disable-next-line react-hooks/immutability
-      leftXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
-      runOnJS(onChange)(snapped, currentEnd);
-    });
+  // Memoize gesture objects so RNGH doesn't reinstall native handlers on every
+  // render — only recreate when disabled or onChange changes.
+  const leftGesture = useMemo(() =>
+    Gesture.Pan()
+      .enabled(!disabled)
+      .hitSlop({ top: 14, bottom: 14, left: 14, right: 14 })
+      .onBegin(() => {
+        leftStartX.value = leftXSv.value;
+      })
+      .onChange((e) => {
+        const minGap = trackWidthSv.value / MAX_HOUR_INDEX;
+        // eslint-disable-next-line react-hooks/immutability
+        leftXSv.value = Math.max(
+          0,
+          Math.min(leftStartX.value + e.translationX, rightXSv.value - minGap),
+        );
+      })
+      .onEnd(() => {
+        const tw = trackWidthSv.value;
+        if (tw === 0) return;
+        const currentEnd = snappedEndHour.value;
+        const raw = Math.round((leftXSv.value / tw) * MAX_HOUR_INDEX);
+        const safeEnd = Math.max(1, currentEnd);
+        const snapped = Math.max(0, Math.min(raw, safeEnd - 1));
+        // eslint-disable-next-line react-hooks/immutability
+        leftXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
+        // eslint-disable-next-line react-hooks/immutability
+        snappedStartHour.value = snapped;
+        runOnJS(onChange)(snapped, currentEnd);
+      }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [disabled, onChange]);
 
-  const rightGesture = Gesture.Pan()
-    .enabled(!disabled)
-    .hitSlop({ top: 14, bottom: 14, left: 14, right: 14 })
-    .onBegin(() => {
-      rightStartX.value = rightXSv.value;
-    })
-    .onChange((e) => {
-      const minGap = trackWidthSv.value / MAX_HOUR_INDEX;
-      // eslint-disable-next-line react-hooks/immutability
-      rightXSv.value = Math.min(
-        trackWidthSv.value,
-        Math.max(rightStartX.value + e.translationX, leftXSv.value + minGap),
-      );
-    })
-    .onEnd(() => {
-      const tw = trackWidthSv.value;
-      if (tw === 0) return;
-      const currentStart = Math.round((leftXSv.value / tw) * MAX_HOUR_INDEX);
-      const raw = Math.round((rightXSv.value / tw) * MAX_HOUR_INDEX);
-      const snapped = Math.max(currentStart + 1, Math.min(raw, MAX_HOUR_INDEX));
-      // eslint-disable-next-line react-hooks/immutability
-      rightXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
-      runOnJS(onChange)(currentStart, snapped);
-    });
+  const rightGesture = useMemo(() =>
+    Gesture.Pan()
+      .enabled(!disabled)
+      .hitSlop({ top: 14, bottom: 14, left: 14, right: 14 })
+      .onBegin(() => {
+        rightStartX.value = rightXSv.value;
+      })
+      .onChange((e) => {
+        const minGap = trackWidthSv.value / MAX_HOUR_INDEX;
+        // eslint-disable-next-line react-hooks/immutability
+        rightXSv.value = Math.min(
+          trackWidthSv.value,
+          Math.max(rightStartX.value + e.translationX, leftXSv.value + minGap),
+        );
+      })
+      .onEnd(() => {
+        const tw = trackWidthSv.value;
+        if (tw === 0) return;
+        const currentStart = snappedStartHour.value;
+        const raw = Math.round((rightXSv.value / tw) * MAX_HOUR_INDEX);
+        const snapped = Math.max(currentStart + 1, Math.min(raw, MAX_HOUR_INDEX));
+        // eslint-disable-next-line react-hooks/immutability
+        rightXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
+        // eslint-disable-next-line react-hooks/immutability
+        snappedEndHour.value = snapped;
+        runOnJS(onChange)(currentStart, snapped);
+      }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [disabled, onChange]);
 
   const leftThumbStyle = useAnimatedStyle(() => ({
     left: leftXSv.value - THUMB_SIZE / 2,

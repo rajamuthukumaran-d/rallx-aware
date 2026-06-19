@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing';
 import * as Updates from 'expo-updates';
 import { BackHandler, NativeModules } from 'react-native';
 
-import { sqlite } from './client';
+import { sqlite, reopenDb } from './client';
 import { localDateISO } from '@/utils/slotUtils';
 
 function toFileUri(path: string): string {
@@ -74,7 +74,15 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
   // Close the main connection before replacing the file.
   sqlite.close();
 
-  await tempFile.move(new File(dbUri), { overwrite: true });
+  try {
+    await tempFile.move(new File(dbUri), { overwrite: true });
+  } catch (err) {
+    // Move failed — original DB file is still intact. Reopen so the app stays usable.
+    reopenDb();
+    throw new Error(
+      `Restore failed during file replacement: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
 
   for (const suffix of ['-wal', '-shm']) {
     try {

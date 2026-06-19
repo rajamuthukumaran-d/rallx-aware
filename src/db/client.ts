@@ -1,7 +1,9 @@
 import { open } from '@op-engineering/op-sqlite';
 import { drizzle } from 'drizzle-orm/op-sqlite';
 
-export const sqlite = open({ name: 'rallx.db' });
+const CURRENT_SCHEMA_VERSION = 1;
+
+export let sqlite = open({ name: 'rallx.db' });
 
 sqlite.execute(`
   CREATE TABLE IF NOT EXISTS categories (
@@ -53,4 +55,31 @@ sqlite.execute(`
   VALUES ('com.rallx.aware', 1)
 `);
 
-export const db = drizzle(sqlite);
+function runMigrations() {
+  try {
+    const result = sqlite.executeSync(
+      'SELECT schema_version FROM rallx_meta WHERE app_id = ?',
+      ['com.rallx.aware'],
+    );
+    const version = (result.rows[0]?.['schema_version'] as number) ?? 0;
+    // Add ALTER TABLE statements for each future version bump here before updating the version.
+    if (version < CURRENT_SCHEMA_VERSION) {
+      sqlite.executeSync(
+        'UPDATE rallx_meta SET schema_version = ? WHERE app_id = ?',
+        [CURRENT_SCHEMA_VERSION, 'com.rallx.aware'],
+      );
+    }
+  } catch {
+    // Non-fatal: may fire before async DDL has committed on a fresh install.
+  }
+}
+
+runMigrations();
+
+export let db = drizzle(sqlite);
+
+export function reopenDb(): void {
+  sqlite = open({ name: 'rallx.db' });
+  runMigrations();
+  db = drizzle(sqlite);
+}

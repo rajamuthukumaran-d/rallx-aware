@@ -43,9 +43,9 @@ function buildInitRating(
   cats: { id: number; defaultRating?: number | null }[],
   defId: number | null,
 ): number {
-  if (existing) return existing.rating;
+  if (existing) return Math.max(1, existing.rating);
   const cat = cats.find((c) => c.id === defId);
-  return cat?.defaultRating ?? 3;
+  return Math.max(1, cat?.defaultRating ?? 3);
 }
 
 interface Props {

@@ -87,14 +87,6 @@ export function HomeScreen() {
   const todaySlot = currentSlotTime();
   const { entries, refresh } = useEntries(dateISO);
 
-  const makeSlotOnLayout = useCallback(
-    (slot: string) => (e: { nativeEvent: { layout: { y: number; height: number } } }) => {
-      slotLayouts.current[slot] = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height };
-      if (dayOffset === 0 && slot === todaySlot) setLayoutsVersion((v) => v + 1);
-    },
-    [dayOffset, todaySlot],
-  );
-
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   const entryMap = useMemo(
@@ -205,6 +197,17 @@ export function HomeScreen() {
     return filtered;
   }, [slots, entryMap, startHour, endHour, showEmpty]);
 
+  const slotOnLayouts = useMemo(() => {
+    const map: Record<string, (e: { nativeEvent: { layout: { y: number; height: number } } }) => void> = {};
+    for (const slot of visibleSlots) {
+      map[slot] = (e) => {
+        slotLayouts.current[slot] = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height };
+        if (dayOffset === 0 && slot === todaySlot) setLayoutsVersion((v) => v + 1);
+      };
+    }
+    return map;
+  }, [visibleSlots, dayOffset, todaySlot]);
+
   return (
     <View style={styles.container}>
       <Header title="Aware" subtitle="Daily journal" />
@@ -252,7 +255,11 @@ export function HomeScreen() {
       >
         {visibleSlots.length === 0 ? (
           <Text style={styles.placeholder}>
-            {dayOffset > 0 ? 'Nothing to log yet — come back later' : 'Nothing logged yet'}
+            {dayOffset > 0
+            ? 'Nothing to log yet — come back later'
+            : entries.length > 0
+              ? 'No slots match the current filter'
+              : 'Nothing logged yet'}
           </Text>
         ) : (
           visibleSlots.map((slot) => {
@@ -261,7 +268,7 @@ export function HomeScreen() {
               return (
                 <View
                   key={slot}
-                  onLayout={makeSlotOnLayout(slot)}
+                  onLayout={slotOnLayouts[slot]}
                 >
                   <EntryCard
                     entry={entry}
@@ -276,7 +283,7 @@ export function HomeScreen() {
             return (
               <View
                 key={slot}
-                onLayout={makeSlotOnLayout(slot)}
+                onLayout={slotOnLayouts[slot]}
               >
                 <Pressable
                   onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot))}
