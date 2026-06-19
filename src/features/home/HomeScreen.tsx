@@ -79,6 +79,7 @@ export function HomeScreen() {
   const slotLayouts = useRef<Record<string, { y: number; height: number }>>({});
   const [scrollViewHeight, setScrollViewHeight] = useState(0);
   const isInitialMount = useRef(true);
+  const hasScrolledToday = useRef(false);
   const [layoutsVersion, setLayoutsVersion] = useState(0);
   const [selectedSlots, setSelectedSlots] = useState<Set<string>>(new Set());
   const isSelecting = selectedSlots.size > 0;
@@ -138,11 +139,13 @@ export function HomeScreen() {
     if (dayOffset !== 0) {
       slotLayouts.current = {};
     }
+    hasScrolledToday.current = false;
   }, [dayOffset]);
 
   // requestAnimationFrame defers until after onLayout callbacks have fired on the native side.
   useEffect(() => {
     if (dayOffset !== 0) return;
+    if (hasScrolledToday.current) return;
     const frame = requestAnimationFrame(() => {
       const layout = slotLayouts.current[todaySlot];
       if (!layout || scrollViewHeight === 0) return;
@@ -150,6 +153,7 @@ export function HomeScreen() {
       const animated = !isInitialMount.current;
       isInitialMount.current = false;
       scrollViewRef.current?.scrollTo({ y: Math.max(0, targetY), animated });
+      hasScrolledToday.current = true;
     });
     return () => cancelAnimationFrame(frame);
   }, [dayOffset, scrollViewHeight, layoutsVersion, todaySlot]);
