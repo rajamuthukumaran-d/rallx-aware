@@ -4,8 +4,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  runOnJS,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/hooks/use-theme';
 import { formatHour } from '@/utils/slotUtils';
 
@@ -98,7 +98,7 @@ export function HourRangeSlider({
         leftXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
         // eslint-disable-next-line react-hooks/immutability
         snappedStartHour.value = snapped;
-        runOnJS(onChange)(snapped, liveEnd);
+        scheduleOnRN(onChange, snapped, liveEnd);
       }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [disabled, onChange]);
@@ -130,7 +130,7 @@ export function HourRangeSlider({
         rightXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
         // eslint-disable-next-line react-hooks/immutability
         snappedEndHour.value = snapped;
-        runOnJS(onChange)(liveStart, snapped);
+        scheduleOnRN(onChange, liveStart, snapped);
       }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [disabled, onChange]);

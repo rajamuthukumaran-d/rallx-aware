@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, runOnJS,
+  useSharedValue, useAnimatedStyle, withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useStyles, useTheme } from '@/hooks/use-theme';
 import { ThemeColors } from '@/constants/theme';
@@ -49,7 +50,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
     if (!hideOverlay) return;
     // eslint-disable-next-line react-hooks/immutability
     overlayOpacity.value = withTiming(0, { duration: 300 }, () => {
-      runOnJS(setOverlayMounted)(false);
+      scheduleOnRN(setOverlayMounted, false);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hideOverlay]);
