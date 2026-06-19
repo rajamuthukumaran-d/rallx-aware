@@ -4,11 +4,11 @@ import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from 'react-native-worklets';
 
 interface SheetProps {
   open: boolean;
@@ -47,7 +47,7 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
     } else {
       translateY.value = withTiming(900, { duration: 280 });
       opacity.value = withTiming(0, { duration: 250 }, (done) => {
-        if (done) runOnJS(setMounted)(false);
+        if (done) scheduleOnRN(setMounted, false);
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

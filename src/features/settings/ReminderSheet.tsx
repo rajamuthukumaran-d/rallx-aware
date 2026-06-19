@@ -2,15 +2,13 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
+import { HourRangeSlider, formatHour } from '@/components/HourRangeSlider';
 import { cardStyle, ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
-import { to24h } from '@/utils/slotUtils';
 
 export interface ReminderValue {
-  startH: number;
-  startAmpm: 'AM' | 'PM';
-  endH: number;
-  endAmpm: 'AM' | 'PM';
+  startHour: number;
+  endHour: number;
   repeat: string;
 }
 
@@ -24,30 +22,22 @@ interface Props {
 export function ReminderSheet({ open, onClose, value, onApply }: Props) {
   const styles = useStyles(createStyles);
   const theme = useTheme();
-  const [startH, setStartH] = useState(value.startH);
-  const [startAmpm, setStartAmpm] = useState<'AM' | 'PM'>(value.startAmpm);
-  const [endH, setEndH] = useState(value.endH);
-  const [endAmpm, setEndAmpm] = useState<'AM' | 'PM'>(value.endAmpm);
+  const [startHour, setStartHour] = useState(value.startHour);
+  const [endHour, setEndHour] = useState(value.endHour);
   const [repeat, setRepeat] = useState(value.repeat);
 
   const [prevOpen, setPrevOpen] = useState(open);
-
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setStartH(value.startH);
-      setStartAmpm(value.startAmpm);
-      setEndH(value.endH);
-      setEndAmpm(value.endAmpm);
+      setStartHour(value.startHour);
+      setEndHour(value.endHour);
       setRepeat(value.repeat);
     }
   }
 
-  const wrap = (v: number, lo: number, hi: number) => (v > hi ? lo : v < lo ? hi : v);
-  const rangeError = to24h(endH, endAmpm) <= to24h(startH, startAmpm);
-
   return (
-    <Sheet open={open} onClose={onClose} maxH={600}>
+    <Sheet open={open} onClose={onClose} maxH={420}>
       <View style={{ paddingHorizontal: 20, paddingBottom: 24 }}>
         <View style={styles.header}>
           <Text style={styles.title}>Reminder time</Text>
@@ -56,33 +46,20 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
           </Pressable>
         </View>
 
-        <View style={[cardStyle(theme), styles.timeWheel]}>
-          <View style={styles.pickerGroup}>
-            <Text style={[styles.rangeLabel, { color: theme.colors.onVar }]}>FROM</Text>
-            <HourPicker
-              h={startH}
-              ampm={startAmpm}
-              onH={(v) => setStartH(wrap(v, 1, 12))}
-              onAmpm={setStartAmpm}
-            />
-          </View>
-
-          <Icon name="chevR" size={22} color={theme.colors.onFaint} style={{ marginTop: 24 }} />
-
-          <View style={styles.pickerGroup}>
-            <Text style={[styles.rangeLabel, { color: theme.colors.onVar }]}>TO</Text>
-            <HourPicker
-              h={endH}
-              ampm={endAmpm}
-              onH={(v) => setEndH(wrap(v, 1, 12))}
-              onAmpm={setEndAmpm}
-            />
+        <View style={[cardStyle(theme), styles.sliderCard]}>
+          <Text style={[styles.rangeValue, { color: theme.accent }]}>
+            {formatHour(startHour)} → {formatHour(endHour)}
+          </Text>
+          <HourRangeSlider
+            startHour={startHour}
+            endHour={endHour}
+            onChange={(s, e) => { setStartHour(s); setEndHour(e); }}
+          />
+          <View style={styles.axisRow}>
+            <Text style={[styles.axisLabel, { color: theme.colors.onFaint }]}>12 AM</Text>
+            <Text style={[styles.axisLabel, { color: theme.colors.onFaint }]}>11 PM</Text>
           </View>
         </View>
-
-        {rangeError && (
-          <Text style={styles.errorText}>End time must be after start time</Text>
-        )}
 
         <Text style={styles.repeatLabel}>Repeat</Text>
         <View style={styles.repeatRow}>
@@ -107,82 +84,15 @@ export function ReminderSheet({ open, onClose, value, onApply }: Props) {
 
         <Pressable
           onPress={() => {
-            if (rangeError) return;
-            onApply({ startH, startAmpm, endH, endAmpm, repeat });
+            onApply({ startHour, endHour, repeat });
             onClose();
           }}
-          style={[styles.saveBtn, { backgroundColor: rangeError ? theme.colors.surfaceHi : theme.accent }]}
+          style={[styles.saveBtn, { backgroundColor: theme.accent }]}
         >
           <Text style={styles.saveTxt}>Save</Text>
         </Pressable>
       </View>
     </Sheet>
-  );
-}
-
-function HourPicker({
-  h,
-  ampm,
-  onH,
-  onAmpm,
-}: {
-  h: number;
-  ampm: 'AM' | 'PM';
-  onH: (h: number) => void;
-  onAmpm: (ampm: 'AM' | 'PM') => void;
-}) {
-  const styles = useStyles(createStyles);
-  const theme = useTheme();
-  return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
-      <TimeColumn
-        value={String(h).padStart(2, '0')}
-        up={() => onH(h + 1)}
-        down={() => onH(h - 1)}
-        accent={theme.accent}
-      />
-      <View style={styles.ampmGroup}>
-        {(['AM', 'PM'] as const).map((p) => (
-          <Pressable
-            key={p}
-            onPress={() => onAmpm(p)}
-            style={[
-              styles.ampmBtn,
-              { backgroundColor: ampm === p ? theme.accent : theme.colors.surfaceHi },
-            ]}
-          >
-            <Text style={[styles.ampmTxt, { color: ampm === p ? '#fff' : theme.colors.onVar }]}>
-              {p}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function TimeColumn({
-  value,
-  up,
-  down,
-  accent,
-}: {
-  value: string;
-  up: () => void;
-  down: () => void;
-  accent: string;
-}) {
-  const styles = useStyles(createStyles);
-  return (
-    <View style={{ alignItems: 'center', gap: 4 }}>
-      <Pressable onPress={up}>
-        <Icon name="chevU" size={20} color={accent} />
-      </Pressable>
-      <Text style={styles.timeVal}>{value}</Text>
-      <Pressable onPress={down}>
-        <Icon name="chevD" size={20} color={accent} />
-      </Pressable>
-    </View>
   );
 }
 
@@ -196,21 +106,22 @@ const createStyles = (C: ThemeColors) =>
     },
     title: { fontSize: 21, fontWeight: '800', color: C.onSurface },
     closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-    timeWheel: {
+    sliderCard: {
       padding: 18,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'center',
-      gap: 16,
       marginBottom: 10,
     },
-    pickerGroup: { alignItems: 'center', gap: 6 },
-    rangeLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
-    timeVal: { fontSize: 40, fontWeight: '800', color: C.onSurface, lineHeight: 42 },
-    ampmGroup: { flexDirection: 'row', gap: 6 },
-    ampmBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
-    ampmTxt: { fontSize: 13, fontWeight: '700' },
-    errorText: { fontSize: 12.5, color: C.error, textAlign: 'center', marginBottom: 10 },
+    rangeValue: {
+      fontSize: 16,
+      fontWeight: '700',
+      textAlign: 'center',
+      marginBottom: 14,
+    },
+    axisRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 6,
+    },
+    axisLabel: { fontSize: 10 },
     repeatLabel: {
       fontSize: 12.5,
       fontWeight: '700',

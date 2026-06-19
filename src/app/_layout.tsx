@@ -108,14 +108,12 @@ function NotificationSetup() {
       const granted = await requestPermissions();
 
       const on = storage.getString('reminder_on');
-      const isOn = on === undefined ? true : JSON.parse(on) as boolean;
+      const isOn = on === undefined ? false : JSON.parse(on) as boolean;
       if (isOn && granted) {
-        const startH    = JSON.parse(storage.getString('reminder_start_h') ?? '8') as number;
-        const startAmpm = JSON.parse(storage.getString('reminder_start_ampm') ?? '"AM"') as 'AM' | 'PM';
-        const endH      = JSON.parse(storage.getString('reminder_end_h') ?? '8') as number;
-        const endAmpm   = JSON.parse(storage.getString('reminder_end_ampm') ?? '"PM"') as 'AM' | 'PM';
+        const startHour = JSON.parse(storage.getString('reminder_start_hour') ?? '8') as number;
+        const endHour   = JSON.parse(storage.getString('reminder_end_hour') ?? '20') as number;
         const repeat    = JSON.parse(storage.getString('reminder_repeat') ?? '"Every day"') as 'Every day' | 'Weekdays' | 'Weekends';
-        await scheduleReminders({ startH, startAmpm, endH, endAmpm, repeat });
+        await scheduleReminders({ startHour, endHour, repeat });
       }
     })().catch(console.error);
   }, []);
@@ -140,10 +138,10 @@ export default function RootLayout() {
   const systemColorScheme = useColorScheme();
   
   const themeAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
-  const colorScheme = (prefs['theme_colorScheme'] as ColorScheme) ?? 'dark';
+  const colorScheme = (prefs['theme_colorScheme'] as ColorScheme) ?? 'system';
   const useSystemAccent = (prefs['theme_systemAccent'] as boolean) ?? true;
 
-  const resolvedScheme = colorScheme === 'system' ? (systemColorScheme ?? 'dark') : colorScheme;
+  const resolvedScheme = colorScheme === 'system' ? (systemColorScheme ?? 'light') : colorScheme;
   let colors = darkColors;
   if (resolvedScheme === 'light') colors = lightColors;
   if (resolvedScheme === 'black') colors = blackColors;
