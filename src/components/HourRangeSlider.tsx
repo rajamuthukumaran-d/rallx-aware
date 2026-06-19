@@ -7,17 +7,13 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { useTheme } from '@/hooks/use-theme';
+import { formatHour } from '@/utils/slotUtils';
+
+export { formatHour };
 
 const THUMB_SIZE = 20;
 const TRACK_HEIGHT = 4;
 const MAX_HOUR_INDEX = 23;
-
-export function formatHour(h: number): string {
-  if (h === 0) return '12 AM';
-  if (h < 12) return `${h} AM`;
-  if (h === 12) return '12 PM';
-  return `${h - 12} PM`;
-}
 
 interface HourRangeSliderProps {
   startHour: number;
@@ -93,15 +89,16 @@ export function HourRangeSlider({
       .onEnd(() => {
         const tw = trackWidthSv.value;
         if (tw === 0) return;
-        const currentEnd = snappedEndHour.value;
+        // Read live pixel position of right thumb — snappedEndHour is only updated
+        // in rightGesture.onEnd, so it lags during a simultaneous two-finger drag.
+        const liveEnd = Math.max(1, Math.round((rightXSv.value / tw) * MAX_HOUR_INDEX));
         const raw = Math.round((leftXSv.value / tw) * MAX_HOUR_INDEX);
-        const safeEnd = Math.max(1, currentEnd);
-        const snapped = Math.max(0, Math.min(raw, safeEnd - 1));
+        const snapped = Math.max(0, Math.min(raw, liveEnd - 1));
         // eslint-disable-next-line react-hooks/immutability
         leftXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
         // eslint-disable-next-line react-hooks/immutability
         snappedStartHour.value = snapped;
-        runOnJS(onChange)(snapped, currentEnd);
+        runOnJS(onChange)(snapped, liveEnd);
       }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [disabled, onChange]);
@@ -124,14 +121,16 @@ export function HourRangeSlider({
       .onEnd(() => {
         const tw = trackWidthSv.value;
         if (tw === 0) return;
-        const currentStart = snappedStartHour.value;
+        // Read live pixel position of left thumb — snappedStartHour is only updated
+        // in leftGesture.onEnd, so it lags during a simultaneous two-finger drag.
+        const liveStart = Math.round((leftXSv.value / tw) * MAX_HOUR_INDEX);
         const raw = Math.round((rightXSv.value / tw) * MAX_HOUR_INDEX);
-        const snapped = Math.max(currentStart + 1, Math.min(raw, MAX_HOUR_INDEX));
+        const snapped = Math.max(liveStart + 1, Math.min(raw, MAX_HOUR_INDEX));
         // eslint-disable-next-line react-hooks/immutability
         rightXSv.value = (snapped / MAX_HOUR_INDEX) * tw;
         // eslint-disable-next-line react-hooks/immutability
         snappedEndHour.value = snapped;
-        runOnJS(onChange)(currentStart, snapped);
+        runOnJS(onChange)(liveStart, snapped);
       }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [disabled, onChange]);

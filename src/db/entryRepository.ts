@@ -1,5 +1,5 @@
 import { eq, inArray, like } from 'drizzle-orm';
-import { db, sqlite } from './client';
+import { db, beginTransaction, commitTransaction, rollbackTransaction } from './client';
 import { entries, entryActivities } from './schema';
 
 export type EntryWithActivities = {
@@ -61,7 +61,7 @@ export async function getByEntryTime(
 
 export async function insert(data: NewEntryInput): Promise<EntryWithActivities> {
   const now = new Date().toISOString();
-  sqlite.executeSync('BEGIN');
+  beginTransaction();
   try {
     const entryRows = await db
       .insert(entries)
@@ -83,16 +83,16 @@ export async function insert(data: NewEntryInput): Promise<EntryWithActivities> 
         ratio: a.ratio,
       }))
     );
-    sqlite.executeSync('COMMIT');
+    commitTransaction();
   } catch (e) {
-    sqlite.executeSync('ROLLBACK');
+    rollbackTransaction();
     throw e;
   }
   return (await getByEntryTime(data.entryTime))!;
 }
 
 export async function update(id: number, data: UpdateEntryInput): Promise<void> {
-  sqlite.executeSync('BEGIN');
+  beginTransaction();
   try {
     const fields: Record<string, unknown> = {};
     if (data.note !== undefined) fields.note = data.note;
@@ -113,9 +113,9 @@ export async function update(id: number, data: UpdateEntryInput): Promise<void> 
         }))
       );
     }
-    sqlite.executeSync('COMMIT');
+    commitTransaction();
   } catch (e) {
-    sqlite.executeSync('ROLLBACK');
+    rollbackTransaction();
     throw e;
   }
 }

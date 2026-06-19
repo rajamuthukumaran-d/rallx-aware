@@ -76,7 +76,7 @@ export function FilterPanel({
             onChange={onHourRangeChange}
           />
           <View style={styles.axisRow}>
-            {['12 AM', '6 AM', '12 PM', '6 PM', '12 AM'].map((lbl, i) => (
+            {['12 AM', '6 AM', '12 PM', '6 PM', '11 PM'].map((lbl, i) => (
               <Text key={`axis-${i}`} style={styles.axisLabel}>{lbl}</Text>
             ))}
           </View>

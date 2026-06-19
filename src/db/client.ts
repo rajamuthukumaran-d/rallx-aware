@@ -1,8 +1,6 @@
 import { open } from '@op-engineering/op-sqlite';
 import { drizzle } from 'drizzle-orm/op-sqlite';
 
-const CURRENT_SCHEMA_VERSION = 1;
-
 export let sqlite = open({ name: 'rallx.db' });
 
 sqlite.execute(`
@@ -61,14 +59,19 @@ function runMigrations() {
       'SELECT schema_version FROM rallx_meta WHERE app_id = ?',
       ['com.rallx.aware'],
     );
-    const version = (result.rows[0]?.['schema_version'] as number) ?? 0;
-    // Add ALTER TABLE statements for each future version bump here before updating the version.
-    if (version < CURRENT_SCHEMA_VERSION) {
+    let version = (result.rows[0]?.['schema_version'] as number) ?? 0;
+    // Each block MUST contain DDL statements before bumping the version.
+    // Incrementing `version` in-memory keeps each step independent — a future developer
+    // cannot ship a version bump without a corresponding migration block.
+    if (version < 1) {
+      // v1: initial schema — tables created via CREATE TABLE IF NOT EXISTS above.
       sqlite.executeSync(
-        'UPDATE rallx_meta SET schema_version = ? WHERE app_id = ?',
-        [CURRENT_SCHEMA_VERSION, 'com.rallx.aware'],
+        'UPDATE rallx_meta SET schema_version = 1 WHERE app_id = ?',
+        ['com.rallx.aware'],
       );
+      version = 1;
     }
+    // Add future migrations as new `if (version < N) { /* DDL */; version = N; }` blocks.
   } catch {
     // Non-fatal: may fire before async DDL has committed on a fresh install.
   }
@@ -83,3 +86,9 @@ export function reopenDb(): void {
   runMigrations();
   db = drizzle(sqlite);
 }
+
+// Transaction helpers that always reference the current `sqlite` binding, so they
+// remain correct after reopenDb() replaces the module-level variable.
+export function beginTransaction(): void { sqlite.executeSync('BEGIN'); }
+export function commitTransaction(): void { sqlite.executeSync('COMMIT'); }
+export function rollbackTransaction(): void { sqlite.executeSync('ROLLBACK'); }

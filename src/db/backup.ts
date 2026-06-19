@@ -11,6 +11,19 @@ function toFileUri(path: string): string {
   return path.startsWith('file://') ? path : `file://${path}`;
 }
 
+// Convert a file:// URI or bare path to a native filesystem path for op-sqlite's
+// `location` parameter. Throws for content:// and other non-file schemes that
+// op-sqlite cannot open.
+function uriToNativePath(uri: string): string {
+  if (uri.startsWith('file://')) {
+    return decodeURIComponent(uri.slice(7)).replace(/\/$/, '');
+  }
+  if (uri.startsWith('/')) {
+    return uri.replace(/\/$/, '');
+  }
+  throw new Error(`Unsupported URI scheme for database access: ${uri.split(':')[0]}://`);
+}
+
 export async function exportDb(): Promise<void> {
   const cpResult = await sqlite.execute('PRAGMA wal_checkpoint(TRUNCATE)');
   if (cpResult.rows[0] && Number(cpResult.rows[0]['busy']) !== 0) {
@@ -53,7 +66,8 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
   let validationDb: ReturnType<typeof open> | undefined;
   let isValidBackup = false;
   try {
-    const cacheLocation = Paths.cache.uri.replace(/^file:\/\//, '').replace(/\/$/, '');
+    const tempNativePath = uriToNativePath(tempFile.uri);
+    const cacheLocation = tempNativePath.substring(0, tempNativePath.lastIndexOf('/'));
     validationDb = open({ name: 'rallx-restore.tmp', location: cacheLocation });
     try {
       const result = validationDb.executeSync('SELECT app_id FROM rallx_meta LIMIT 1');
