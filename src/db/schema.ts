@@ -29,6 +29,11 @@ export const entryActivities = sqliteTable('entry_activities', {
   uniqueIndex('entry_activities_entry_category_uniq').on(t.entryId, t.categoryId),
 ]);
 
+export const rallxMeta = sqliteTable('rallx_meta', {
+  appId:         text('app_id').primaryKey(),
+  schemaVersion: integer('schema_version').notNull(),
+});
+
 export type Category         = typeof categories.$inferSelect;
 export type NewCategory      = typeof categories.$inferInsert;
 export type Entry            = typeof entries.$inferSelect;

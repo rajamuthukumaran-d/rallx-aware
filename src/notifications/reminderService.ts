@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { formatHour, localDateISO, to24h } from '@/utils/slotUtils';
+import { formatHour, localDateISO } from '@/utils/slotUtils';
 import { storage } from '@/storage';
 
 const REMINDER_IDS_KEY = '_reminder_notification_ids';
@@ -16,10 +16,8 @@ Notifications.setNotificationHandler({
 });
 
 export interface ReminderSettings {
-  startH: number;
-  startAmpm: 'AM' | 'PM';
-  endH: number;
-  endAmpm: 'AM' | 'PM';
+  startHour: number;
+  endHour: number;
   repeat: 'Every day' | 'Weekdays' | 'Weekends';
 }
 
@@ -95,8 +93,8 @@ export async function scheduleReminders(settings: ReminderSettings): Promise<voi
   await cancelAllReminders();
   if (gen !== scheduleGen) return;
 
-  const start24 = to24h(settings.startH, settings.startAmpm);
-  const end24 = to24h(settings.endH, settings.endAmpm);
+  const start24 = settings.startHour;
+  const end24 = settings.endHour;
   if (end24 <= start24) return;
 
   const now = new Date();

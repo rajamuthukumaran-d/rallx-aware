@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { EntryCard } from '@/components/EntryCard';
 import { NewEntrySheet } from './NewEntrySheet';
 import { SelectionBar } from './SelectionBar';
+import { FilterPanel } from './FilterPanel';
 import { useEntries } from '@/hooks/use-entries';
 import { usePreference } from '@/hooks/use-preference';
 import { cardStyle, dm, BottomTabInset , ThemeColors } from '@/constants/theme';
@@ -62,14 +63,29 @@ export function HomeScreen() {
   const theme = useTheme();
   const m = dm(theme.density);
   const [dayOffset, setDayOffset] = useState(0);
-  const { prefs: slotPrefs, set: setSlotPref } = usePreference(['home-show-empty-slots']);
+  const { prefs: slotPrefs, set: setSlotPref } = usePreference([
+    'home-show-empty-slots',
+    'home-filter-start-hour',
+    'home-filter-end-hour',
+  ]);
   const showEmpty = Boolean(slotPrefs['home-show-empty-slots'] ?? true);
+  const startHour = Number(slotPrefs['home-filter-start-hour'] ?? 0);
+  const endHour = Number(slotPrefs['home-filter-end-hour'] ?? 23);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const isFilterActive = startHour !== 0 || endHour !== 23 || !showEmpty;
   const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const scrollViewRef = useRef<ScrollView>(null);
+  const slotLayouts = useRef<Record<string, { y: number; height: number }>>({});
+  const [scrollViewHeight, setScrollViewHeight] = useState(0);
+  const isInitialMount = useRef(true);
+  const hasScrolledToday = useRef(false);
+  const [layoutsVersion, setLayoutsVersion] = useState(0);
   const [selectedSlots, setSelectedSlots] = useState<Set<string>>(new Set());
   const isSelecting = selectedSlots.size > 0;
 
   const dateISO = offsetToDateISO(dayOffset);
+  const todaySlot = currentSlotTime();
   const { entries, refresh } = useEntries(dateISO);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
@@ -119,6 +135,29 @@ export function HomeScreen() {
     setPendingSheetTime(null);
   }, [pendingSheetTime, dateISO, entryMap]);
 
+  useEffect(() => {
+    if (dayOffset !== 0) {
+      slotLayouts.current = {};
+    }
+    hasScrolledToday.current = false;
+  }, [dayOffset]);
+
+  // requestAnimationFrame defers until after onLayout callbacks have fired on the native side.
+  useEffect(() => {
+    if (dayOffset !== 0) return;
+    if (hasScrolledToday.current) return;
+    const frame = requestAnimationFrame(() => {
+      const layout = slotLayouts.current[todaySlot];
+      if (!layout || scrollViewHeight === 0) return;
+      const targetY = layout.y - scrollViewHeight / 2 + layout.height / 2;
+      const animated = !isInitialMount.current;
+      isInitialMount.current = false;
+      scrollViewRef.current?.scrollTo({ y: Math.max(0, targetY), animated });
+      hasScrolledToday.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [dayOffset, scrollViewHeight, layoutsVersion, todaySlot]);
+
   const handleFab = () => {
     const slot = currentSlotTime();
     openSheet(slot, entryMap[slot]);
@@ -150,7 +189,28 @@ export function HomeScreen() {
     });
   };
 
-  const visibleSlots = showEmpty ? slots : slots.filter((s) => entryMap[s] !== undefined);
+  const visibleSlots = useMemo(() => {
+    let filtered = slots.filter((s) => {
+      const h = parseInt(s.slice(11, 13), 10);
+      if (isNaN(h)) return true;
+      return h >= startHour && h <= endHour;
+    });
+    if (!showEmpty) {
+      filtered = filtered.filter((s) => entryMap[s] !== undefined);
+    }
+    return filtered;
+  }, [slots, entryMap, startHour, endHour, showEmpty]);
+
+  const slotOnLayouts = useMemo(() => {
+    const map: Record<string, (e: { nativeEvent: { layout: { y: number; height: number } } }) => void> = {};
+    for (const slot of visibleSlots) {
+      map[slot] = (e) => {
+        slotLayouts.current[slot] = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height };
+        if (dayOffset === 0 && slot === todaySlot) setLayoutsVersion((v) => v + 1);
+      };
+    }
+    return map;
+  }, [visibleSlots, dayOffset, todaySlot]);
 
   return (
     <View style={styles.container}>
@@ -170,65 +230,92 @@ export function HomeScreen() {
             <Icon name="chevR" size={22} color={theme.colors.onVar} />
           </Pressable>
         </View>
-        <Pressable onPress={() => setSlotPref('home-show-empty-slots', !showEmpty)} style={styles.iconBtn}>
+        <Pressable onPress={() => setFilterOpen((o) => !o)} style={styles.iconBtn}>
           <Icon
-            name={showEmpty ? 'eye' : 'eyeOff'}
+            name="filter"
             size={20}
-            color={showEmpty ? theme.accent : theme.colors.onVar}
+            color={isFilterActive ? theme.accent : theme.colors.onVar}
           />
         </Pressable>
       </View>
+
+      <FilterPanel
+        open={filterOpen}
+        startHour={startHour}
+        endHour={endHour}
+        showEmpty={showEmpty}
+        onHourRangeChange={(start, end) => {
+          setSlotPref('home-filter-start-hour', start);
+          setSlotPref('home-filter-end-hour', end);
+        }}
+        onShowEmptyChange={(v) => setSlotPref('home-show-empty-slots', v)}
+      />
+
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scroll}
         contentContainerStyle={{ padding: 16, gap: m.gap, paddingBottom: BottomTabInset + 40 }}
+        onLayout={(e) => setScrollViewHeight(e.nativeEvent.layout.height)}
       >
         {visibleSlots.length === 0 ? (
           <Text style={styles.placeholder}>
-            {dayOffset > 0 ? 'Nothing to log yet — come back later' : 'Nothing logged yet'}
+            {dayOffset > 0
+            ? 'Nothing to log yet — come back later'
+            : entries.length > 0
+              ? 'No slots match the current filter'
+              : 'Nothing logged yet'}
           </Text>
         ) : (
           visibleSlots.map((slot) => {
             const entry = entryMap[slot];
             if (entry) {
               return (
-                <EntryCard
+                <View
                   key={slot}
-                  entry={entry}
-                  selected={selectedSlots.has(slot)}
-                  selecting={isSelecting}
-                  onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot, entry))}
-                  onLongPress={() => toggleSlot(slot)}
-                />
+                  onLayout={slotOnLayouts[slot]}
+                >
+                  <EntryCard
+                    entry={entry}
+                    selected={selectedSlots.has(slot)}
+                    selecting={isSelecting}
+                    onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot, entry))}
+                    onLongPress={() => toggleSlot(slot)}
+                  />
+                </View>
               );
             }
             return (
-              <Pressable
+              <View
                 key={slot}
-                onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot))}
-                onLongPress={() => toggleSlot(slot)}
-                style={[
-                  cardStyle(theme),
-                  styles.emptySlot,
-                  selectedSlots.has(slot) && {
-                    borderColor: theme.accent,
-                    borderWidth: 2,
-                    borderStyle: 'solid',
-                  },
-                  isSelecting && !selectedSlots.has(slot) && { opacity: 0.5 },
-                ]}
+                onLayout={slotOnLayouts[slot]}
               >
-                <View style={[styles.plusCircle, { backgroundColor: theme.colors.surfaceHi }]}>
-                  {selectedSlots.has(slot) ? (
-                    <Icon name="check" size={20} color={theme.accent} />
-                  ) : (
-                    <Icon name="plus" size={20} color={theme.accent} />
-                  )}
-                </View>
-                <View style={{ gap: 3 }}>
-                  <Text style={styles.emptyTime}>{slotLabel(slot)}</Text>
-                  <Text style={styles.emptyHint}>Nothing logged yet — tap to add</Text>
-                </View>
-              </Pressable>
+                <Pressable
+                  onPress={() => (isSelecting ? toggleSlot(slot) : openSheet(slot))}
+                  onLongPress={() => toggleSlot(slot)}
+                  style={[
+                    cardStyle(theme),
+                    styles.emptySlot,
+                    selectedSlots.has(slot) && {
+                      borderColor: theme.accent,
+                      borderWidth: 2,
+                      borderStyle: 'solid',
+                    },
+                    isSelecting && !selectedSlots.has(slot) && { opacity: 0.5 },
+                  ]}
+                >
+                  <View style={[styles.plusCircle, { backgroundColor: theme.colors.surfaceHi }]}>
+                    {selectedSlots.has(slot) ? (
+                      <Icon name="check" size={20} color={theme.accent} />
+                    ) : (
+                      <Icon name="plus" size={20} color={theme.accent} />
+                    )}
+                  </View>
+                  <View style={{ gap: 3 }}>
+                    <Text style={styles.emptyTime}>{slotLabel(slot)}</Text>
+                    <Text style={styles.emptyHint}>Nothing logged yet — tap to add</Text>
+                  </View>
+                </Pressable>
+              </View>
             );
           })
         )}

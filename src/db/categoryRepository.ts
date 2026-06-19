@@ -1,5 +1,5 @@
 import { asc, count, eq, ne, and, inArray, sql } from 'drizzle-orm';
-import { db, sqlite } from './client';
+import { db, beginTransaction, commitTransaction, rollbackTransaction } from './client';
 import { categories, entryActivities } from './schema';
 
 export type { Category, NewCategory } from './schema';
@@ -45,9 +45,9 @@ export async function countActivities(id: number): Promise<number> {
 
 export async function migrateCat(fromId: number, toId: number): Promise<void> {
   if (fromId === toId) throw new Error('migrateCat: fromId and toId must be different');
-  // NOTE: executeSync('BEGIN') and the subsequent async Drizzle queries use different op-sqlite
+  // beginTransaction() and the subsequent async Drizzle queries use different op-sqlite
   // pipelines, so atomicity is best-effort. TODO: switch to db.transaction() when available.
-  sqlite.executeSync('BEGIN');
+  beginTransaction();
   try {
     // Fetch all activities for fromId and toId to find shared entries
     const fromRows = await db
@@ -96,9 +96,9 @@ export async function migrateCat(fromId: number, toId: number): Promise<void> {
     // Delete the category itself
     await db.delete(categories).where(eq(categories.id, fromId));
 
-    sqlite.executeSync('COMMIT');
+    commitTransaction();
   } catch (e) {
-    sqlite.executeSync('ROLLBACK');
+    rollbackTransaction();
     throw e;
   }
 }

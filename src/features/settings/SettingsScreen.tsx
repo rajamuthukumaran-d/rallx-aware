@@ -18,6 +18,7 @@ import { useTheme, useStyles } from '@/hooks/use-theme';
 import { usePreference } from '@/hooks/use-preference';
 import { scheduleReminders, cancelAllReminders } from '@/notifications/reminderService';
 import type { ReminderSettings } from '@/notifications/reminderService';
+import { formatHour } from '@/components/HourRangeSlider';
 
 export function SettingsScreen() {
   const styles = useStyles(createStyles);
@@ -25,19 +26,15 @@ export function SettingsScreen() {
   const { cats, defaultCatId } = useCategories();
   const { prefs: reminderPrefs, set: setReminderPref } = usePreference([
     'reminder_on',
-    'reminder_start_h',
-    'reminder_start_ampm',
-    'reminder_end_h',
-    'reminder_end_ampm',
+    'reminder_start_hour',
+    'reminder_end_hour',
     'reminder_repeat',
   ]);
 
-  const reminderOn = (reminderPrefs['reminder_on'] as boolean) ?? true;
+  const reminderOn = (reminderPrefs['reminder_on'] as boolean) ?? false;
   const reminder: ReminderValue = {
-    startH: (reminderPrefs['reminder_start_h'] as number) ?? 8,
-    startAmpm: (reminderPrefs['reminder_start_ampm'] as 'AM' | 'PM') ?? 'AM',
-    endH: (reminderPrefs['reminder_end_h'] as number) ?? 8,
-    endAmpm: (reminderPrefs['reminder_end_ampm'] as 'AM' | 'PM') ?? 'PM',
+    startHour: (reminderPrefs['reminder_start_hour'] as number) ?? 8,
+    endHour: (reminderPrefs['reminder_end_hour'] as number) ?? 20,
     repeat: (reminderPrefs['reminder_repeat'] as string) ?? 'Every day',
   };
   const [catSheet, setCatSheet] = useState(false);
@@ -57,7 +54,7 @@ export function SettingsScreen() {
   const storedAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
   const accentDotColor = (theme.useSystemAccent && Platform.OS === 'android') ? theme.accent : storedAccent;
 
-  const fmtTime = `${reminder.startH} ${reminder.startAmpm}–${reminder.endH} ${reminder.endAmpm}`;
+  const fmtTime = `${formatHour(reminder.startHour)} – ${formatHour(reminder.endHour)}`;
   const defLabel = cats.find((c) => c.id === defaultCatId)?.name ?? 'None';
   const lockLabel = !lockEnabled ? 'Off' : lockBio ? 'PIN + Fingerprint' : 'PIN';
 
@@ -142,10 +139,8 @@ export function SettingsScreen() {
         onClose={() => setReminderSheet(false)}
         value={reminder}
         onApply={(v) => {
-          setReminderPref('reminder_start_h', v.startH);
-          setReminderPref('reminder_start_ampm', v.startAmpm);
-          setReminderPref('reminder_end_h', v.endH);
-          setReminderPref('reminder_end_ampm', v.endAmpm);
+          setReminderPref('reminder_start_hour', v.startHour);
+          setReminderPref('reminder_end_hour', v.endHour);
           setReminderPref('reminder_repeat', v.repeat);
           if (reminderOn) {
             scheduleReminders(v as ReminderSettings).catch(console.error);
@@ -153,7 +148,7 @@ export function SettingsScreen() {
         }}
       />
       <ThemeSheet open={themeSheet} onClose={() => setThemeSheet(false)}
-        value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'dark'} onSelect={(v) => set('theme_colorScheme', v)} />
+        value={(prefs['theme_colorScheme'] as ColorScheme) ?? 'system'} onSelect={(v) => set('theme_colorScheme', v)} />
       <AccentSheet open={accentSheet} onClose={() => setAccentSheet(false)}
         value={storedAccent} onSelect={(v) => { set('theme_accent', v); set('theme_systemAccent', false); }}
         useSystemAccent={theme.useSystemAccent} onSelectSystemAccent={() => set('theme_systemAccent', true)} />

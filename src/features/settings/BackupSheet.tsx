@@ -36,7 +36,7 @@ export function BackupSheet({ open, onClose }: Props) {
     let pickerResult;
     try {
       pickerResult = await DocumentPicker.getDocumentAsync({
-        type: '*/*',
+        type: ['application/octet-stream', '*/*'],
         copyToCacheDirectory: true,
       });
     } catch (err) {
@@ -66,7 +66,10 @@ export function BackupSheet({ open, onClose }: Props) {
               setRestoring(true);
               try {
                 const { requiresManualRestart } = await restoreDb(uri);
-                if (!requiresManualRestart) return; // reload in flight — component tears down
+                if (!requiresManualRestart) {
+                  setRestoring(false);
+                  return; // reload in flight — component tears down
+                }
                 setRestoring(false);
                 onClose();
                 Alert.alert('Restore complete', 'Please close and reopen the app to apply the backup.');
@@ -104,7 +107,7 @@ export function BackupSheet({ open, onClose }: Props) {
           </View>
           <View style={styles.rowText}>
             <Text style={styles.rowLabel}>Export backup</Text>
-            <Text style={styles.rowSub}>Saves a .db file you can share or store</Text>
+            <Text style={styles.rowSub}>Saves a .rallxdb file you can share or store</Text>
           </View>
           <Icon name="chevR" size={18} color={theme.colors.onFaint} />
         </Pressable>
@@ -124,7 +127,7 @@ export function BackupSheet({ open, onClose }: Props) {
           </View>
           <View style={styles.rowText}>
             <Text style={styles.rowLabel}>Restore backup</Text>
-            <Text style={styles.rowSub}>Replace all data from a .db backup file</Text>
+            <Text style={styles.rowSub}>Replace all data from a .rallxdb backup file</Text>
           </View>
           <Icon name="chevR" size={18} color={theme.colors.onFaint} />
         </Pressable>

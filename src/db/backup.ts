@@ -1,13 +1,27 @@
+import { open } from '@op-engineering/op-sqlite';
 import { File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Updates from 'expo-updates';
 import { BackHandler, NativeModules } from 'react-native';
 
-import { sqlite } from './client';
+import { sqlite, reopenDb } from './client';
 import { localDateISO } from '@/utils/slotUtils';
 
 function toFileUri(path: string): string {
   return path.startsWith('file://') ? path : `file://${path}`;
+}
+
+// Convert a file:// URI or bare path to a native filesystem path for op-sqlite's
+// `location` parameter. Throws for content:// and other non-file schemes that
+// op-sqlite cannot open.
+function uriToNativePath(uri: string): string {
+  if (uri.startsWith('file://')) {
+    return decodeURIComponent(uri.slice(7)).replace(/\/$/, '');
+  }
+  if (uri.startsWith('/')) {
+    return uri.replace(/\/$/, '');
+  }
+  throw new Error(`Unsupported URI scheme for database access: ${uri.split(':')[0]}://`);
 }
 
 export async function exportDb(): Promise<void> {
@@ -17,7 +31,7 @@ export async function exportDb(): Promise<void> {
   }
 
   const dbUri = toFileUri(sqlite.getDbPath());
-  const destFile = new File(Paths.cache, `rallx-aware_backup_${localDateISO(new Date())}.db`);
+  const destFile = new File(Paths.cache, `rallx-aware_backup_${localDateISO(new Date())}.rallxdb`);
 
   await new File(dbUri).copy(destFile, { overwrite: true });
 
@@ -48,11 +62,41 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
     throw new Error('The selected file is not a valid database backup.');
   }
 
-  // Close the connection before replacing the file so SQLite cannot write
-  // to the new DB path during the rename.
+  // Verify this is a Rallx Aware backup by querying the rallx_meta identity table.
+  let validationDb: ReturnType<typeof open> | undefined;
+  let isValidBackup = false;
+  try {
+    const tempNativePath = uriToNativePath(tempFile.uri);
+    const cacheLocation = tempNativePath.substring(0, tempNativePath.lastIndexOf('/'));
+    validationDb = open({ name: 'rallx-restore.tmp', location: cacheLocation });
+    try {
+      const result = validationDb.executeSync('SELECT app_id FROM rallx_meta LIMIT 1');
+      const appId = result.rows[0]?.['app_id'];
+      isValidBackup = appId === 'com.rallx.aware';
+    } catch {
+      isValidBackup = false;
+    }
+  } finally {
+    try { validationDb?.close(); } catch { /* ignore */ }
+  }
+
+  if (!isValidBackup) {
+    try { tempFile.delete(); } catch { /* ignore */ }
+    throw new Error('This file is not a Rallx Aware backup. Only backups exported from this app can be restored.');
+  }
+
+  // Close the main connection before replacing the file.
   sqlite.close();
 
-  await tempFile.move(new File(dbUri), { overwrite: true });
+  try {
+    await tempFile.move(new File(dbUri), { overwrite: true });
+  } catch (err) {
+    // Move failed — original DB file is still intact. Reopen so the app stays usable.
+    reopenDb();
+    throw new Error(
+      `Restore failed during file replacement: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
 
   for (const suffix of ['-wal', '-shm']) {
     try {
@@ -63,14 +107,11 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
     }
   }
 
-  // Dev build (Metro): reload the JS bundle in-process — reinitialises client.ts
-  // and opens the new DB without closing the app.
   if (__DEV__) {
     NativeModules.DevSettings?.reload?.();
     return { requiresManualRestart: false };
   }
 
-  // Production standalone build: reload from embedded bundle.
   if (Updates.isEnabled) {
     try {
       await Updates.reloadAsync();
@@ -80,7 +121,6 @@ export async function restoreDb(pickedUri: string): Promise<{ requiresManualRest
     }
   }
 
-  // Last resort: finish the activity so the process is at least not foregrounded.
   BackHandler.exitApp();
   return { requiresManualRestart: true };
 }
