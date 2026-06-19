@@ -110,12 +110,10 @@ function NotificationSetup() {
       const on = storage.getString('reminder_on');
       const isOn = on === undefined ? false : JSON.parse(on) as boolean;
       if (isOn && granted) {
-        const startH    = JSON.parse(storage.getString('reminder_start_h') ?? '8') as number;
-        const startAmpm = JSON.parse(storage.getString('reminder_start_ampm') ?? '"AM"') as 'AM' | 'PM';
-        const endH      = JSON.parse(storage.getString('reminder_end_h') ?? '8') as number;
-        const endAmpm   = JSON.parse(storage.getString('reminder_end_ampm') ?? '"PM"') as 'AM' | 'PM';
+        const startHour = JSON.parse(storage.getString('reminder_start_hour') ?? '8') as number;
+        const endHour   = JSON.parse(storage.getString('reminder_end_hour') ?? '20') as number;
         const repeat    = JSON.parse(storage.getString('reminder_repeat') ?? '"Every day"') as 'Every day' | 'Weekdays' | 'Weekends';
-        await scheduleReminders({ startH, startAmpm, endH, endAmpm, repeat });
+        await scheduleReminders({ startHour, endHour, repeat });
       }
     })().catch(console.error);
   }, []);

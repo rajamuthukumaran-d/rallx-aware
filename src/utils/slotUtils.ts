@@ -5,11 +5,6 @@ export function localDateISO(date: Date): string {
   return `${y}-${mo}-${d}`;
 }
 
-export function to24h(h: number, ampm: 'AM' | 'PM'): number {
-  if (ampm === 'AM') return h === 12 ? 0 : h;
-  return h === 12 ? 12 : h + 12;
-}
-
 export function formatHour(h: number): string {
   const ampm = h < 12 ? 'AM' : 'PM';
   const display = h === 0 ? 12 : h > 12 ? h - 12 : h;

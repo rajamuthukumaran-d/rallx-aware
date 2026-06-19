@@ -10,7 +10,7 @@ import Animated, {
 import { Toggle } from '@/components/Toggle';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import { ThemeColors } from '@/constants/theme';
-import { HourRangeSlider, formatHour } from './HourRangeSlider';
+import { HourRangeSlider, formatHour } from '@/components/HourRangeSlider';
 
 interface FilterPanelProps {
   open: boolean;

@@ -4,6 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## Rules
+
+- Never create, edit, or modify anything inside the `.git` directory.
+- When using superpowers skills (brainstorming, subagent-driven-development, writing-plans, etc.), do not commit anything to git unless the user explicitly asks.
+
 ## Commands
 
 ```bash

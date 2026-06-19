@@ -1,4 +1,3 @@
-// src/features/home/HourRangeSlider.tsx
 import { useRef, useEffect, useMemo } from 'react';
 import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
