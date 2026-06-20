@@ -33,7 +33,7 @@ function writeXmlResources(platformRoot: string) {
   android:updatePeriodMillis="1800000"
   android:initialLayout="@layout/mood_widget"
   android:configure="com.rallx.aware.MoodWidgetConfigActivity"
-  android:previewImage="@drawable/widget_emoji_1_3"
+  android:previewImage="@drawable/widget_emoji_1_4"
   android:resizeMode="horizontal|vertical"
   android:widgetCategory="home_screen" />
 `
