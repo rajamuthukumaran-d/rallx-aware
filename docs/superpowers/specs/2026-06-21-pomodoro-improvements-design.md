@@ -3,7 +3,7 @@
 
 ## Overview
 
-Five targeted improvements to the Pomodoro tab: fixing the auto-start bug, pausing between phases, playing a bell sound on session end, fixing the Break increment step, and persisting timer state across minimize/screen-off using MMKV timestamps + expo-notifications.
+Four targeted improvements to the Pomodoro tab: fixing the auto-start bug, pausing between phases, fixing the Break increment step, and persisting timer state across minimize/screen-off using MMKV timestamps + expo-notifications (system sound for background alerts, no custom audio library needed).
 
 ---
 
@@ -30,22 +30,7 @@ Five targeted improvements to the Pomodoro tab: fixing the auto-start bug, pausi
 
 ---
 
-## Change 3 — Bell Sound on Session End
-
-**Dependency:** Install `expo-av` (`pnpm add expo-av`). No native rebuild required for managed workflow.
-
-**Approach:**
-- `use-pomodoro.ts` accepts an optional `onSessionEnd?: () => void` callback parameter.
-- The hook calls `onSessionEnd()` whenever a phase completes (at the point `secondsLeft` reaches 0, before resetting).
-- `PomodoroScreen.tsx` creates an `Audio.Sound` instance loaded from `require('@/assets/audio/bell.mp3')` and passes `sound.replayAsync` as `onSessionEnd`.
-- Sound is loaded once on mount and unloaded on unmount.
-- When the app is in the **background**, the scheduled local notification carries its own notification sound (the default system sound; the bell.mp3 is foreground-only since background audio requires additional permissions not scoped here).
-
-**Files:** `src/features/pomodoro/use-pomodoro.ts`, `src/features/pomodoro/PomodoroScreen.tsx`
-
----
-
-## Change 4 — Break Increment by 5
+## Change 3 — Break Increment by 5
 
 **Problem:** The Break `Stepper` in settings uses `step={1}` and `min={1}`, while Work already uses `step={5}` and `min={5}`.
 
@@ -55,13 +40,13 @@ Five targeted improvements to the Pomodoro tab: fixing the auto-start bug, pausi
 
 ---
 
-## Change 5 — Persist Timer Across Minimize / Screen-Off (Level B)
+## Change 4 — Persist Timer Across Minimize / Screen-Off (Level B)
 
 ### Strategy
 
-Use absolute timestamps + MMKV so the timer survives JS thread suspension (screen off, app minimized). Use `expo-notifications` local notifications (already installed) to alert the user when a session ends while in background.
+Use absolute timestamps + MMKV so the timer survives JS thread suspension (screen off, app minimized). Use `expo-notifications` local notifications (already installed) to alert the user when a session ends in the background. The default system notification sound is used — no custom audio library or native sound resource required.
 
-**Accepted limitation:** If the user closes/kills the app while the timer is running, the scheduled notification will still fire because Android kills the process before JS can cancel it. This matches standard Pomodoro app behaviour.
+**Accepted limitation:** If the user kills the app while the timer is running, the scheduled notification will still fire because Android kills the process before JS can cancel it. This matches standard Pomodoro app behaviour.
 
 ### MMKV Keys
 
@@ -73,38 +58,41 @@ Use absolute timestamps + MMKV so the timer survives JS thread suspension (scree
 | `pomo_running` | `'true' \| 'false'` | Whether the timer was running |
 | `pomo_end_time` | number (ms) | Absolute epoch when current phase ends (only valid when running) |
 | `pomo_seconds_left` | number | Remaining seconds when paused |
+| `pomo_notif_id` | string | ID of the scheduled notification, for cancellation |
 
 ### Lifecycle
 
 **On timer start / resume:**
 1. Compute `endTime = Date.now() + secondsLeft * 1000`.
 2. Persist `pomo_running = 'true'`, `pomo_end_time`, `pomo_phase`, `pomo_cycle`, `pomo_config` to MMKV.
-3. Schedule a local notification via `expo-notifications` with trigger `{ date: new Date(endTime) }` and save the notification ID to cancel later.
+3. Schedule a local notification via `expo-notifications` with trigger `{ date: new Date(endTime) }`.
+4. Save the returned notification ID to `pomo_notif_id` in MMKV.
 
 **On timer pause / stop / apply-settings:**
 1. Persist `pomo_running = 'false'`, `pomo_seconds_left = secondsLeft`.
-2. Cancel the scheduled notification by its saved ID.
+2. Cancel the scheduled notification using `pomo_notif_id`, then clear `pomo_notif_id`.
 
 **On mount (cold start / tab navigation):**
 1. Read all `pomo_*` keys from MMKV.
 2. If `pomo_running === 'true'` and `pomo_end_time` exists:
-   - Compute `remaining = Math.floor((pomo_end_time - Date.now()) / 1000)`.
-   - If `remaining > 0`: restore timer at `remaining` seconds, start ticking.
-   - If `remaining <= 0`: session already ended while away — call `onSessionEnd`, advance phase, set paused.
+   - Compute `remaining = Math.floor((endTime - Date.now()) / 1000)`.
+   - If `remaining > 0`: restore timer at `remaining` seconds, resume ticking.
+   - If `remaining <= 0`: session ended while away — advance phase, set paused.
 3. If `pomo_running !== 'true'`: restore `pomo_seconds_left`, paused state.
 4. If no MMKV keys exist: use defaults (25 min work, paused).
 
 **On `AppState` change to `'active'`:**
-- If timer is running: re-sync `secondsLeft` from `pomo_end_time` to absorb any clock drift.
-- If `endTime` is already past: trigger session-end logic (advance phase, pause, call `onSessionEnd`).
+- If timer is running: re-sync `secondsLeft` from `pomo_end_time` to absorb any clock drift from screen-off.
+- If `endTime` is already past: trigger session-end logic (advance phase, pause, cancel notification).
 
-**Notification content:**
-- Work phase ends → "Break time! 🍵 Your work session is complete."
-- Break phase ends → "Back to work! Your break is over."
+### Notification Content
+
+- Work phase ends → title: "Rallx Aware", body: "Work session complete. Time for a break!"
+- Break phase ends → title: "Rallx Aware", body: "Break over. Ready to focus?"
 
 ### Notification Handler
 
-Set `expo-notifications` foreground handler to suppress the notification when the app is active (since we handle it in-app with the bell sound).
+Set `expo-notifications` foreground handler to **suppress** the notification banner when the app is active (the timer handles session-end visually in-app — phase pill updates, timer resets to next phase paused).
 
 **Files:** `src/features/pomodoro/use-pomodoro.ts`
 
@@ -115,6 +103,6 @@ Set `expo-notifications` foreground handler to suppress the notification when th
 | File | Change type |
 |---|---|
 | `src/features/pomodoro/use-pomodoro.ts` | Major refactor |
-| `src/features/pomodoro/PomodoroScreen.tsx` | Audio wiring |
 | `src/features/pomodoro/PomoSettingsSheet.tsx` | One-line fix |
-| `package.json` / `pnpm-lock.yaml` | Add `expo-av` |
+
+No new dependencies required.
