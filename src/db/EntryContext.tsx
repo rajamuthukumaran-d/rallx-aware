@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import * as repo from './entryRepository';
 import type { EntryWithActivities, NewEntryInput, UpdateEntryInput } from './entryRepository';
 import { getAvgRatingByRange } from './statsRepository';
@@ -13,31 +13,38 @@ interface EntryMutationsValue {
 
 const EntryContext = createContext<EntryMutationsValue | null>(null);
 
-export function EntryProvider({ children }: { children: React.ReactNode }) {
-  async function syncWidget(): Promise<void> {
-    const today = localDateISO(new Date());
-    const avg = await getAvgRatingByRange(`${today}T00:00:00`, `${today}T23:59:59`);
-    updateWidgetData(avg == null ? 0 : Math.round(avg), today);
-  }
+async function syncWidget(): Promise<void> {
+  const today = localDateISO(new Date());
+  const nextDay = new Date();
+  nextDay.setDate(nextDay.getDate() + 1);
+  const avg = await getAvgRatingByRange(`${today}T00:00:00`, `${localDateISO(nextDay)}T00:00:00`);
+  updateWidgetData(avg == null ? 0 : Math.round(avg), today);
+}
 
-  const addEntry: EntryMutationsValue['addEntry'] = async (data) => {
+export function EntryProvider({ children }: { children: React.ReactNode }) {
+  const addEntry = useCallback<EntryMutationsValue['addEntry']>(async (data) => {
     const result = await repo.insert(data);
     syncWidget().catch(() => {});
     return result;
-  };
+  }, []);
 
-  const updateEntry: EntryMutationsValue['updateEntry'] = async (id, data) => {
+  const updateEntry = useCallback<EntryMutationsValue['updateEntry']>(async (id, data) => {
     await repo.update(id, data);
     syncWidget().catch(() => {});
-  };
+  }, []);
 
-  const removeEntry: EntryMutationsValue['removeEntry'] = async (id) => {
+  const removeEntry = useCallback<EntryMutationsValue['removeEntry']>(async (id) => {
     await repo.remove(id);
     syncWidget().catch(() => {});
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({ addEntry, updateEntry, removeEntry }),
+    [addEntry, updateEntry, removeEntry]
+  );
 
   return (
-    <EntryContext.Provider value={{ addEntry, updateEntry, removeEntry }}>
+    <EntryContext.Provider value={value}>
       {children}
     </EntryContext.Provider>
   );

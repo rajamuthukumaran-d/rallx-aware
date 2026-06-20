@@ -43,6 +43,7 @@
   "devDependencies": {
     "@expo/config-plugins": "^56.0.9",
     "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.0.0",
     "@types/react": "~19.2.2",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.39.4",

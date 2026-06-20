@@ -157,24 +157,15 @@ class MoodWidgetProvider : AppWidgetProvider() {
                 views.setImageViewResource(R.id.widget_emoji_image, drawableId)
             }
 
-            val slotTime = currentHourSlot()
-            val tapIntent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("rallxaware:///?entryTime=\$slotTime")
-            )
-            val pending = android.app.PendingIntent.getActivity(
-                context, 0, tapIntent,
+            val tapIntent = Intent(context, WidgetTapReceiver::class.java)
+            val pending = android.app.PendingIntent.getBroadcast(
+                context, widgetId, tapIntent,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or
                     android.app.PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_container, pending)
 
             appWidgetManager.updateAppWidget(widgetId, views)
-        }
-
-        private fun currentHourSlot(): String {
-            val now = java.time.LocalDateTime.now()
-            return "\${now.toLocalDate()}T\${String.format("%02d", now.hour)}:00:00"
         }
     }
 }
@@ -233,6 +224,7 @@ class MoodWidgetConfigActivity : Activity() {
             val previewRes = resources.getIdentifier(
                 "widget_emoji_\${style}_4", "drawable", packageName
             )
+            if (previewRes == 0) continue
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -240,7 +232,7 @@ class MoodWidgetConfigActivity : Activity() {
             }
 
             val img = ImageView(this).apply {
-                if (previewRes != 0) setImageResource(previewRes)
+                setImageResource(previewRes)
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
             card.addView(img, LinearLayout.LayoutParams(100, 100))
@@ -350,6 +342,28 @@ class WidgetBridgePackage : ReactPackage {
 }
 `
   );
+
+  writeFile(
+    path.join(ktDir, 'WidgetTapReceiver.kt'),
+    `package com.rallx.aware
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+
+class WidgetTapReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val now = java.time.LocalDateTime.now()
+        val slotTime = "\${now.toLocalDate()}T\${String.format("%02d", now.hour)}:00:00"
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse("rallxaware:///?entryTime=\$slotTime"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+`
+  );
 }
 
 function addManifestEntries(manifest: any) {
@@ -379,6 +393,13 @@ function addManifestEntries(manifest: any) {
           },
         ],
       },
+    ];
+  }
+
+  if (!(app.receiver ?? []).some((r: any) => r.$?.['android:name'] === '.WidgetTapReceiver')) {
+    app.receiver = [
+      ...(app.receiver ?? []),
+      { $: { 'android:name': '.WidgetTapReceiver', 'android:exported': 'false' } },
     ];
   }
 
@@ -414,11 +435,17 @@ function addBridgePackage(modResults: { contents: string; language: string }) {
         'PackageList(this).packages.apply {',
         'PackageList(this).packages.apply {\n          add(WidgetBridgePackage())'
       );
-    } else {
-      // Old-arch fallback: getPackages() / return packages
+    } else if (contents.includes('return packages')) {
+      // Old-arch: replace ALL return paths (try/catch blocks can have multiple)
       contents = contents.replace(
-        'return packages',
+        /return packages/g,
         'packages.add(WidgetBridgePackage())\n    return packages'
+      );
+    } else {
+      throw new Error(
+        'with-mood-widget: cannot inject WidgetBridgePackage into MainApplication.kt — ' +
+        'neither "PackageList(this).packages.apply {" nor "return packages" was found. ' +
+        'Register WidgetBridgePackage() manually in getPackages().'
       );
     }
   }
@@ -429,25 +456,12 @@ const withMoodWidget: ConfigPlugin = (config) => {
   config = withDangerousMod(config, [
     'android',
     (cfg) => {
-      execSync('node scripts/convert-widget-emojis.mjs', {
+      // Run SVG→PNG conversion first; XML and Kotlin files reference those drawables
+      execSync(`"${process.execPath}" scripts/convert-widget-emojis.mjs`, {
         stdio: 'inherit',
         cwd: cfg.modRequest.projectRoot,
       });
-      return cfg;
-    },
-  ]);
-
-  config = withDangerousMod(config, [
-    'android',
-    (cfg) => {
       writeXmlResources(cfg.modRequest.platformProjectRoot);
-      return cfg;
-    },
-  ]);
-
-  config = withDangerousMod(config, [
-    'android',
-    (cfg) => {
       writeKotlinFiles(cfg.modRequest.platformProjectRoot);
       return cfg;
     },

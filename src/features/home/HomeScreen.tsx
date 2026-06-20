@@ -80,15 +80,15 @@ export function HomeScreen() {
 
   useEffect(() => {
     if (!widgetEntryTime || widgetEntryTime === handledWidgetParam.current) return;
-    handledWidgetParam.current = widgetEntryTime;
     getByEntryTime(widgetEntryTime).then((existing) => {
+      handledWidgetParam.current = widgetEntryTime;
       setSheet({
         open: true,
         entryTime: widgetEntryTime,
         label: slotLabel(widgetEntryTime),
         existingEntry: existing,
       });
-    });
+    }).catch(() => {});
   }, [widgetEntryTime]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
