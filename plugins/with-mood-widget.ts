@@ -22,13 +22,19 @@ function writeXmlResources(platformRoot: string) {
     path.join(xmlDir, 'mood_widget_info.xml'),
     `<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-  android:minWidth="110dp"
-  android:minHeight="110dp"
+  android:minWidth="40dp"
+  android:minHeight="40dp"
+  android:minResizeWidth="40dp"
+  android:minResizeHeight="40dp"
+  android:maxResizeWidth="584dp"
+  android:maxResizeHeight="584dp"
+  android:targetCellWidth="1"
+  android:targetCellHeight="1"
   android:updatePeriodMillis="1800000"
   android:initialLayout="@layout/mood_widget"
   android:configure="com.rallx.aware.MoodWidgetConfigActivity"
   android:previewImage="@drawable/widget_emoji_1_3"
-  android:resizeMode="none"
+  android:resizeMode="horizontal|vertical"
   android:widgetCategory="home_screen" />
 `
   );
@@ -36,20 +42,21 @@ function writeXmlResources(platformRoot: string) {
   writeFile(
     path.join(layoutDir, 'mood_widget.xml'),
     `<?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/widget_container"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:padding="8dp">
+  android:background="@android:color/transparent"
+  android:padding="4dp">
 
   <ImageView
     android:id="@+id/widget_emoji_image"
-    android:layout_width="80dp"
-    android:layout_height="80dp"
-    android:layout_centerInParent="true"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_gravity="center"
     android:scaleType="fitCenter" />
 
-</RelativeLayout>
+</FrameLayout>
 `
   );
 
@@ -91,7 +98,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.widget.RemoteViews
 
@@ -151,15 +157,6 @@ class MoodWidgetProvider : AppWidgetProvider() {
                 views.setImageViewResource(R.id.widget_emoji_image, drawableId)
             }
 
-            val nightFlags =
-                context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            val bgName = if (nightFlags == Configuration.UI_MODE_NIGHT_YES)
-                "widget_bg_night" else "widget_bg_light"
-            val bgRes = context.resources.getIdentifier(bgName, "drawable", context.packageName)
-            if (bgRes != 0) {
-                views.setInt(R.id.widget_container, "setBackgroundResource", bgRes)
-            }
-
             val slotTime = currentHourSlot()
             val tapIntent = Intent(
                 Intent.ACTION_VIEW,
@@ -195,6 +192,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.*
+import android.widget.GridLayout
 
 class MoodWidgetConfigActivity : Activity() {
 
@@ -227,44 +225,48 @@ class MoodWidgetConfigActivity : Activity() {
             setPadding(0, 0, 0, 32)
         })
 
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(16, 16, 16, 16)
+        val grid = GridLayout(this).apply {
+            columnCount = 4
         }
 
         for (style in 1..8) {
             val previewRes = resources.getIdentifier(
-                "widget_emoji_\${style}_3", "drawable", packageName
+                "widget_emoji_\${style}_4", "drawable", packageName
             )
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(16, 16, 16, 16)
-            }
-            val cardParams = LinearLayout.LayoutParams(200, 240).apply {
-                setMargins(8, 0, 8, 0)
+                setPadding(12, 12, 12, 12)
             }
 
             val img = ImageView(this).apply {
                 if (previewRes != 0) setImageResource(previewRes)
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
-            card.addView(img, LinearLayout.LayoutParams(120, 120))
+            card.addView(img, LinearLayout.LayoutParams(100, 100))
 
             card.addView(TextView(this).apply {
                 text = "Style \$style"
                 gravity = Gravity.CENTER
-                textSize = 12f
-                setPadding(0, 8, 0, 0)
+                textSize = 11f
+                setPadding(0, 6, 0, 0)
             })
 
             card.setOnClickListener { onStyleSelected(style) }
-            row.addView(card, cardParams)
+
+            val params = GridLayout.LayoutParams().apply {
+                width = 0
+                height = GridLayout.LayoutParams.WRAP_CONTENT
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(8, 8, 8, 8)
+            }
+            grid.addView(card, params)
         }
 
-        val scroll = HorizontalScrollView(this)
-        scroll.addView(row)
-        root.addView(scroll)
+        root.addView(grid, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
         setContentView(root)
     }
 
