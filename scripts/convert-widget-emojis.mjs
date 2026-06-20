@@ -1,7 +1,10 @@
 // @ts-check
-const { Resvg } = require('@resvg/resvg-js');
-const fs = require('fs');
-const path = require('path');
+import { Resvg } from '@resvg/resvg-js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const ROOT = path.join(__dirname, '..');
 const SVG_DIR = path.join(ROOT, 'assets', 'images', 'icons', 'emojis', 'Widgets');
@@ -12,6 +15,10 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 
 let converted = 0;
 
+/**
+ * @param {string} inputPath
+ * @param {string} outputName
+ */
 function convert(inputPath, outputName) {
   if (!fs.existsSync(inputPath)) return;
   const svg = fs.readFileSync(inputPath);

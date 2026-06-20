@@ -41,6 +41,7 @@
     "victory-native": "^41.22.0"
   },
   "devDependencies": {
+    "@expo/config-plugins": "^56.0.9",
     "@resvg/resvg-js": "^2.6.2",
     "@types/react": "~19.2.2",
     "drizzle-kit": "^0.31.10",

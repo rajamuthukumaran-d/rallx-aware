@@ -429,7 +429,7 @@ const withMoodWidget: ConfigPlugin = (config) => {
   config = withDangerousMod(config, [
     'android',
     (cfg) => {
-      execSync('node scripts/convert-widget-emojis.js', {
+      execSync('node scripts/convert-widget-emojis.mjs', {
         stdio: 'inherit',
         cwd: cfg.modRequest.projectRoot,
       });
