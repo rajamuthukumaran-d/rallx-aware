@@ -11,9 +11,10 @@ import { usePreference } from '@/hooks/use-preference';
 import { cardStyle, dm, BottomTabInset , ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
 import type { EntryWithActivities } from '@/db/entryRepository';
+import { getByEntryTime } from '@/db/entryRepository';
 import { DatePickerSheet } from './DatePickerSheet';
 import { localDateISO, slotLabel } from '@/utils/slotUtils';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useNotification } from '@/notifications/NotificationContext';
 
 function offsetToDateISO(offset: number): string {
@@ -74,6 +75,21 @@ export function HomeScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const isFilterActive = startHour !== 0 || endHour !== 23 || !showEmpty;
   const [sheet, setSheet] = useState<SheetState>(CLOSED_SHEET);
+  const { entryTime: widgetEntryTime } = useLocalSearchParams<{ entryTime?: string }>();
+  const handledWidgetParam = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!widgetEntryTime || widgetEntryTime === handledWidgetParam.current) return;
+    handledWidgetParam.current = widgetEntryTime;
+    getByEntryTime(widgetEntryTime).then((existing) => {
+      setSheet({
+        open: true,
+        entryTime: widgetEntryTime,
+        label: slotLabel(widgetEntryTime),
+        existingEntry: existing,
+      });
+    });
+  }, [widgetEntryTime]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const slotLayouts = useRef<Record<string, { y: number; height: number }>>({});

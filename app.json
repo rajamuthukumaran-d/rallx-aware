@@ -52,7 +52,8 @@
           "color": "#ffffff",
           "androidMode": "default"
         }
-      ]
+      ],
+      "./plugins/with-mood-widget"
     ],
     "experiments": {
       "typedRoutes": true,
