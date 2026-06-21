@@ -4,30 +4,51 @@ import { Header } from '@/components/Header';
 import { Icon, IconName } from '@/components/Icon';
 import { ProgressRing } from '@/components/ProgressRing';
 import { PomoSettingsSheet } from './PomoSettingsSheet';
+import { PomoInfoDialog } from './PomoInfoDialog';
 import { usePomodoro } from './use-pomodoro';
-import { cardStyle, BottomTabInset , ThemeColors } from '@/constants/theme';
+import { cardStyle, BottomTabInset, ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
+import { usePreference } from '@/hooks/use-preference';
 
 export function PomodoroScreen() {
   const styles = useStyles(createStyles);
   const theme = useTheme();
   const timer = usePomodoro();
+  const { prefs, set: setPref } = usePreference(['pomo_intro_seen']);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // forceIntroOpen lets the alpha badge re-show the dialog even after it's been seen.
+  const [forceIntroOpen, setForceIntroOpen] = useState(false);
+  const introVisible = forceIntroOpen || !(prefs['pomo_intro_seen'] as boolean);
+
   const { secondsLeft, total, running, cycle, totalCycles, phase, toggle, restart, stop } = timer;
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const ss = String(secondsLeft % 60).padStart(2, '0');
-  const progress = 1 - secondsLeft / total;
+  const progress = total > 0 ? 1 - secondsLeft / total : 0;
   const isBreak = phase === 'break';
   const ringColor = isBreak ? theme.colors.green : theme.accent;
 
+  const handleIntroDismiss = () => {
+    setPref('pomo_intro_seen', true);
+    setForceIntroOpen(false);
+  };
+
+  const alphaBadge = (
+    <Pressable onPress={() => setForceIntroOpen(true)} style={styles.alphaBadge}>
+      <Text style={styles.alphaBadgeText}>alpha</Text>
+    </Pressable>
+  );
+
   return (
     <View style={styles.container}>
-      <Header title="Pomodoro"
+      <Header
+        title="Pomodoro"
+        titleAddon={alphaBadge}
         action={
           <Pressable onPress={() => setSettingsOpen(true)} style={styles.iconBtn}>
             <Icon name="settings" size={22} color={theme.colors.onVar} />
           </Pressable>
-        } />
+        }
+      />
       <View style={styles.body}>
         <View style={[styles.phasePill, { backgroundColor: isBreak ? theme.colors.greenDim : theme.accentFaint }]}>
           <View style={[styles.pulseDot, { backgroundColor: isBreak ? theme.colors.green : theme.accent }]} />
@@ -66,6 +87,7 @@ export function PomodoroScreen() {
       </View>
       <PomoSettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)}
         config={timer.config} onApply={timer.apply} />
+      <PomoInfoDialog visible={introVisible} onDismiss={handleIntroDismiss} />
     </View>
   );
 }
@@ -86,6 +108,8 @@ function RoundBtn({ icon, label, onPress }: { icon: IconName; label: string; onP
 const createStyles = (C: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  alphaBadge: { backgroundColor: '#F59E0B', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'center' },
+  alphaBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', textTransform: 'uppercase', letterSpacing: 0.5 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 30 },
   phasePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999 },
   pulseDot: { width: 7, height: 7, borderRadius: 999 },

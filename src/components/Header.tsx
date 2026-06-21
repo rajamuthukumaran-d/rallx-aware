@@ -7,14 +7,18 @@ interface HeaderProps {
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
+  titleAddon?: React.ReactNode;
 }
 
-export function Header({ title, subtitle, action }: HeaderProps) {
+export function Header({ title, subtitle, action, titleAddon }: HeaderProps) {
   const styles = useStyles(createStyles);
   return (
     <View style={styles.row}>
       <View>
-        <Text style={styles.title}>{title}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>{title}</Text>
+          {titleAddon}
+        </View>
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
       {action}
@@ -31,6 +35,11 @@ const createStyles = (C: ThemeColors) =>
       paddingHorizontal: 18,
       paddingTop: Platform.OS === "ios" ? 0 : 10,
       paddingBottom: 8,
+    },
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
     },
     title: {
       fontSize: 26,

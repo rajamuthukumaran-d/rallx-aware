@@ -17,7 +17,7 @@ export function PomoSettingsSheet({ open, onClose, config, onApply }: Props) {
   const [brk, setBrk] = useState(config.brk);
   const [cycles, setCycles] = useState(config.cycles);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) { setWork(config.work); setBrk(config.brk); setCycles(config.cycles); } }, [open]);
+  useEffect(() => { if (open) { setWork(config.work); setBrk(Math.max(5, config.brk)); setCycles(config.cycles); } }, [open]);
 
   return (
     <Sheet open={open} onClose={onClose} maxH={460}>
@@ -29,7 +29,7 @@ export function PomoSettingsSheet({ open, onClose, config, onApply }: Props) {
           </Pressable>
         </View>
         <Stepper label="Work" unit="min" value={work} setValue={setWork} min={5} max={60} step={5} />
-        <Stepper label="Break" unit="min" value={brk} setValue={setBrk} min={1} max={30} step={1} />
+        <Stepper label="Break" unit="min" value={brk} setValue={setBrk} min={5} max={30} step={5} />
         <Stepper label="Cycles" value={cycles} setValue={setCycles} min={1} max={8} step={1} />
         <Pressable onPress={() => { onApply({ work, brk, cycles }); onClose(); }}
           style={[styles.applyBtn, { backgroundColor: theme.accent }]}>
