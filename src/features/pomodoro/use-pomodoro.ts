@@ -126,13 +126,15 @@ export function usePomodoro() {
     storage.set(K.secondsLeft, String(nextSeconds));
   }, []);
 
-  // Interval tick — uses m.current as source of truth to avoid stale closures
+  // Interval tick — recomputes remaining from endTime on each fire to eliminate
+  // JS thread drift that would otherwise cause a ~5s gap before the notification.
   useEffect(() => {
     if (!running) { stopInterval(); return; }
     intervalRef.current = setInterval(() => {
-      if (m.current.secondsLeft > 1) {
-        m.current.secondsLeft -= 1;
-        setSecondsLeft(m.current.secondsLeft);
+      const remaining = Math.floor((m.current.endTime - Date.now()) / 1000);
+      if (remaining > 0) {
+        m.current.secondsLeft = remaining;
+        setSecondsLeft(remaining);
         return;
       }
       // Phase complete: stop ticking, cancel notification, advance phase (paused)
