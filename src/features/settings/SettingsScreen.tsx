@@ -11,6 +11,7 @@ import { AccentSheet } from './AccentSheet';
 import { WeekStartSheet, type WeekStart } from './WeekStartSheet';
 import { BackupSheet } from './BackupSheet';
 import { LockSetupSheet } from '@/features/lock/LockSetupSheet';
+import { PomoInfoDialog } from '@/features/pomodoro/PomoInfoDialog';
 import { useLock } from '@/hooks/use-lock';
 import { useCategories } from '@/db/CategoryContext';
 import { cardStyle, BottomTabInset, ColorScheme, ACCENT_NAMES, DEFAULT_ACCENT , ThemeColors } from '@/constants/theme';
@@ -47,8 +48,11 @@ export function SettingsScreen() {
   const [lockSheet, setLockSheet] = useState(false);
   const { isEnabled: lockEnabled, isBiometricsEnabled: lockBio } = useLock();
 
-  const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent', 'theme_weekStart']);
+  const { prefs, set } = usePreference(['theme_colorScheme', 'theme_accent', 'theme_systemAccent', 'theme_weekStart', 'pomo_enabled', 'pomo_intro_seen']);
   const weekStartsOn = (prefs['theme_weekStart'] as WeekStart) || 'Monday';
+  const pomoEnabled = (prefs['pomo_enabled'] as boolean) ?? false;
+  const pomoIntroSeen = (prefs['pomo_intro_seen'] as boolean) ?? false;
+  const [pomoIntroVisible, setPomoIntroVisible] = useState(false);
 
   const themeLabelCapitalized = theme.colorScheme.charAt(0).toUpperCase() + theme.colorScheme.slice(1);
   const storedAccent = (prefs['theme_accent'] as string) ?? DEFAULT_ACCENT;
@@ -126,6 +130,22 @@ export function SettingsScreen() {
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
 
+        <SectionLabel accent={theme.accent}>Experimental</SectionLabel>
+        <View style={[cardStyle(theme), styles.row]}>
+          <RowText label="Pomodoro timer" sub={pomoEnabled ? 'On' : 'Off'} />
+          <Toggle
+            on={pomoEnabled}
+            accent={theme.accent}
+            onPress={() => {
+              const next = !pomoEnabled;
+              set('pomo_enabled', next);
+              if (next && !pomoIntroSeen) {
+                setPomoIntroVisible(true);
+              }
+            }}
+          />
+        </View>
+
         <SectionLabel accent={theme.accent}>Data</SectionLabel>
         <Pressable onPress={() => setBackupSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
           <RowText label="Backup & Restore" sub="Export or restore your data" />
@@ -156,6 +176,13 @@ export function SettingsScreen() {
         value={weekStartsOn} onSelect={(v) => set('theme_weekStart', v)} />
       <BackupSheet open={backupSheet} onClose={() => setBackupSheet(false)} />
       <LockSetupSheet open={lockSheet} onClose={() => setLockSheet(false)} />
+      <PomoInfoDialog
+        visible={pomoIntroVisible}
+        onDismiss={() => {
+          set('pomo_intro_seen', true);
+          setPomoIntroVisible(false);
+        }}
+      />
     </View>
   );
 }
