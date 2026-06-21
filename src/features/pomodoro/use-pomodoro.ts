@@ -137,9 +137,10 @@ export function usePomodoro() {
         setSecondsLeft(remaining);
         return;
       }
-      // Phase complete: stop ticking, cancel notification, advance phase (paused)
+      // Phase complete: stop ticking and advance phase.
+      // Do NOT cancel the notification here — let the OS deliver it as the alert.
+      // cancelNotif is only called on explicit user interruptions (pause/stop/restart/apply).
       stopInterval();
-      cancelNotif();
       doAdvancePhase();
     }, 1000);
     return stopInterval;
