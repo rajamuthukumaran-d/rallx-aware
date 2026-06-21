@@ -53,11 +53,19 @@
           "androidMode": "default"
         }
       ],
-      "./plugins/with-mood-widget"
+      "./plugins/with-mood-widget",
+      "expo-font",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "25f7b9db-1ed9-4ff7-91b9-eb9baffe8224"
+      }
     }
   }
 }
