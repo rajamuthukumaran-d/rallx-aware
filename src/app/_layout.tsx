@@ -49,11 +49,17 @@ const TABS: { name: string; icon: IconName; label: string }[] = [
 function NavBar({ state, navigation }: NavBarProps) {
   const navStyles = useStyles(createNavStyles);
   const theme = useTheme();
+  const { prefs } = usePreference(['pomo_enabled']);
+  const pomoEnabled = (prefs['pomo_enabled'] as boolean) ?? false;
+
+  const visibleTabs = TABS.filter((tab) => tab.name !== 'pomodoro' || pomoEnabled);
 
   return (
     <View style={navStyles.bar}>
-      {TABS.map((tab, i) => {
-        const on = state.index === i;
+      {visibleTabs.map((tab) => {
+        // Use original TABS index so active highlight matches the real route index.
+        const originalIndex = TABS.findIndex((t) => t.name === tab.name);
+        const on = state.index === originalIndex;
         return (
           <Pressable key={tab.name} style={navStyles.tab}
             onPress={() => navigation.navigate(tab.name)}>
