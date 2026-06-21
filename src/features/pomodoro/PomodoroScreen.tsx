@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Header } from '@/components/Header';
 import { Icon, IconName } from '@/components/Icon';
@@ -8,14 +8,15 @@ import { PomoInfoDialog } from './PomoInfoDialog';
 import { usePomodoro } from './use-pomodoro';
 import { cardStyle, BottomTabInset, ThemeColors } from '@/constants/theme';
 import { useTheme, useStyles } from '@/hooks/use-theme';
-import { storage } from '@/storage';
+import { usePreference } from '@/hooks/use-preference';
 
 export function PomodoroScreen() {
   const styles = useStyles(createStyles);
   const theme = useTheme();
   const timer = usePomodoro();
+  const { prefs, set: setPref } = usePreference(['pomo_intro_seen']);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [introVisible, setIntroVisible] = useState(false);
+  const [introVisible, setIntroVisible] = useState(!(prefs['pomo_intro_seen'] as boolean));
 
   const { secondsLeft, total, running, cycle, totalCycles, phase, toggle, restart, stop } = timer;
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
@@ -24,18 +25,8 @@ export function PomodoroScreen() {
   const isBreak = phase === 'break';
   const ringColor = isBreak ? theme.colors.green : theme.accent;
 
-  useEffect(() => {
-    try {
-      const raw = storage.getString('pomo_intro_seen');
-      const seen = raw !== undefined && (JSON.parse(raw) as boolean) === true;
-      if (!seen) setIntroVisible(true);
-    } catch {
-      setIntroVisible(true);
-    }
-  }, []);
-
   const handleIntroDismiss = () => {
-    storage.set('pomo_intro_seen', JSON.stringify(true));
+    setPref('pomo_intro_seen', true);
     setIntroVisible(false);
   };
 

@@ -87,12 +87,6 @@ export function usePomodoro() {
     notifId:     init.notifId,
   });
 
-  // Keep mutable box in sync with state changes from outside (apply / stop)
-  useEffect(() => { m.current.phase   = phase;   }, [phase]);
-  useEffect(() => { m.current.cycle   = cycle;   }, [cycle]);
-  useEffect(() => { m.current.config  = config;  }, [config]);
-  useEffect(() => { m.current.running = running; }, [running]);
-
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopInterval = useCallback(() => {
@@ -206,10 +200,10 @@ export function usePomodoro() {
     doStart(dur);
   }, [doStart]);
 
-  const stop = useCallback(() => {
+  const doReset = useCallback((cfg: PomodoroConfig) => {
     stopInterval();
     cancelNotif();
-    const dur = m.current.config.work * 60;
+    const dur = cfg.work * 60;
     m.current.phase       = 'work';
     m.current.cycle       = 1;
     m.current.secondsLeft = dur;
@@ -222,23 +216,16 @@ export function usePomodoro() {
     storage.set(K.secondsLeft, String(dur));
   }, [stopInterval, cancelNotif]);
 
+  const stop = useCallback(() => {
+    doReset(m.current.config);
+  }, [doReset]);
+
   const apply = useCallback((cfg: PomodoroConfig) => {
-    stopInterval();
-    cancelNotif();
-    const dur = cfg.work * 60;
-    m.current.config      = cfg;
-    m.current.phase       = 'work';
-    m.current.cycle       = 1;
-    m.current.secondsLeft = dur;
-    m.current.running     = false;
-    m.current.endTime     = 0;
-    setConfig(cfg); setPhase('work'); setCycle(1); setSecondsLeft(dur); setTotal(dur); setRunning(false);
-    storage.set(K.config,      JSON.stringify(cfg));
-    storage.set(K.running,     'false');
-    storage.set(K.phase,       'work');
-    storage.set(K.cycle,       '1');
-    storage.set(K.secondsLeft, String(dur));
-  }, [stopInterval, cancelNotif]);
+    m.current.config = cfg;
+    setConfig(cfg);
+    storage.set(K.config, JSON.stringify(cfg));
+    doReset(cfg);
+  }, [doReset]);
 
   return { config, phase, cycle, totalCycles: config.cycles, total, secondsLeft, running, toggle, restart, stop, apply };
 }
