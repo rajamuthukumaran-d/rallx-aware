@@ -5,17 +5,14 @@ import { storage } from '@/storage';
 
 const REMINDER_IDS_KEY = '_reminder_notification_ids';
 
-// Show alerts when app is in foreground, but suppress banners for Pomodoro notifications
+// Show alerts when app is in foreground
 Notifications.setNotificationHandler({
-  handleNotification: async (notification) => {
-    const isPomodoro = notification.request.content.data?.type === 'pomodoro';
-    return {
-      shouldShowBanner: !isPomodoro,
-      shouldShowList: !isPomodoro,
-      shouldPlaySound: !isPomodoro,
-      shouldSetBadge: false,
-    };
-  },
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
 });
 
 export interface ReminderSettings {
