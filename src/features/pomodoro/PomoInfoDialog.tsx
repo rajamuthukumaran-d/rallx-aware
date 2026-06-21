@@ -13,7 +13,7 @@ export function PomoInfoDialog({ visible, onDismiss }: PomoInfoDialogProps) {
   const theme = useTheme();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onDismiss}>
       <View style={styles.overlay}>
         <View style={styles.card}>
           <Text style={styles.title}>Heads up — this is experimental</Text>
