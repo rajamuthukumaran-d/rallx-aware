@@ -1,51 +1,237 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { AppState, AppStateStatus } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { storage } from '@/storage';
 
 interface PomodoroConfig { work: number; brk: number; cycles: number; }
 
+const K = {
+  config:      'pomo_config',
+  phase:       'pomo_phase',
+  cycle:       'pomo_cycle',
+  running:     'pomo_running',
+  endTime:     'pomo_end_time',
+  secondsLeft: 'pomo_seconds_left',
+  notifId:     'pomo_notif_id',
+} as const;
+
+const DEFAULT_CONFIG: PomodoroConfig = { work: 25, brk: 5, cycles: 4 };
+
+function phaseDur(phase: 'work' | 'break', cfg: PomodoroConfig): number {
+  return (phase === 'work' ? cfg.work : cfg.brk) * 60;
+}
+
+function advance(phase: 'work' | 'break', cycle: number, cfg: PomodoroConfig) {
+  const nextPhase: 'work' | 'break' = phase === 'work' ? 'break' : 'work';
+  const nextCycle = phase === 'break' ? Math.min(cfg.cycles, cycle + 1) : cycle;
+  return { nextPhase, nextCycle, nextSeconds: phaseDur(nextPhase, cfg) };
+}
+
+function loadState() {
+  const cfgStr = storage.getString(K.config);
+  let cfg: PomodoroConfig = DEFAULT_CONFIG;
+  try { if (cfgStr) cfg = JSON.parse(cfgStr); } catch { /* corrupt storage — use defaults */ }
+  const phase = (storage.getString(K.phase) as 'work' | 'break') ?? 'work';
+  const cycle = Number(storage.getString(K.cycle) ?? '1');
+  const wasRunning = storage.getString(K.running) === 'true';
+  const endTime = Number(storage.getString(K.endTime) ?? '0');
+  const savedLeft = Number(storage.getString(K.secondsLeft) ?? String(phaseDur(phase, cfg)));
+  const notifId = storage.getString(K.notifId) ?? null;
+
+  if (wasRunning && endTime > 0) {
+    const remaining = Math.floor((endTime - Date.now()) / 1000);
+    if (remaining > 0) {
+      return { cfg, phase, cycle, secondsLeft: remaining, running: true, endTime, notifId };
+    }
+    // Session ended while app was away — advance to next phase, start paused
+    const { nextPhase, nextCycle, nextSeconds } = advance(phase, cycle, cfg);
+    return { cfg, phase: nextPhase, cycle: nextCycle, secondsLeft: nextSeconds, running: false, endTime: 0, notifId: null };
+  }
+
+  return { cfg, phase, cycle, secondsLeft: savedLeft, running: false, endTime: 0, notifId };
+}
+
+async function scheduleNotif(phase: 'work' | 'break', endTime: number): Promise<string> {
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Rallx Aware',
+      body: phase === 'work'
+        ? 'Work session complete. Time for a break!'
+        : 'Break over. Ready to focus?',
+      data: { type: 'pomodoro' },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: new Date(endTime),
+    },
+  });
+}
+
 export function usePomodoro() {
-  const [config, setConfig] = useState<PomodoroConfig>({ work: 25, brk: 5, cycles: 4 });
-  const [phase, setPhase] = useState<'work' | 'break'>('work');
-  const [cycle, setCycle] = useState(1);
-  const [total, setTotal] = useState(25 * 60);
-  const [secondsLeft, setSecondsLeft] = useState(24 * 60 + 32);
-  const [running, setRunning] = useState(true);
+  const [init] = useState(loadState);
+
+  const [config, setConfig]           = useState<PomodoroConfig>(init.cfg);
+  const [phase, setPhase]             = useState<'work' | 'break'>(init.phase);
+  const [cycle, setCycle]             = useState(init.cycle);
+  const [secondsLeft, setSecondsLeft] = useState(init.secondsLeft);
+  const [running, setRunning]         = useState(init.running);
+  const [total, setTotal]             = useState(phaseDur(init.phase, init.cfg));
+
+  // Mutable box — interval and AppState callbacks read/write here to avoid stale closures
+  const m = useRef({
+    phase:       init.phase,
+    cycle:       init.cycle,
+    config:      init.cfg,
+    running:     init.running,
+    secondsLeft: init.secondsLeft,
+    endTime:     init.endTime,
+    notifId:     init.notifId,
+  });
+
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => {
-    if (!running) { if (intervalRef.current) clearInterval(intervalRef.current); return; }
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s > 1) return s - 1;
-        setPhase((ph) => {
-          if (ph === 'work') {
-            setTotal(config.brk * 60);
-            setTimeout(() => setSecondsLeft(config.brk * 60), 0);
-            return 'break';
-          }
-          setCycle((c) => Math.min(config.cycles, c + 1));
-          setTotal(config.work * 60);
-          setTimeout(() => setSecondsLeft(config.work * 60), 0);
-          return 'work';
-        });
-        return 0;
-      });
-    }, 1000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [running, config]);
+  const stopInterval = useCallback(() => {
+    if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null; }
+  }, []);
 
-  const toggle = () => setRunning((r) => !r);
-  const restart = () => {
-    const dur = (phase === 'work' ? config.work : config.brk) * 60;
-    setTotal(dur); setSecondsLeft(dur); setRunning(true);
-  };
-  const stop = () => {
-    setPhase('work'); setCycle(1);
-    setTotal(config.work * 60); setSecondsLeft(config.work * 60); setRunning(false);
-  };
-  const apply = (cfg: PomodoroConfig) => {
-    setConfig(cfg); setPhase('work'); setCycle(1);
-    setTotal(cfg.work * 60); setSecondsLeft(cfg.work * 60); setRunning(false);
-  };
+  const cancelNotif = useCallback(() => {
+    if (!m.current.notifId) return;
+    Notifications.cancelScheduledNotificationAsync(m.current.notifId).catch(() => {});
+    storage.remove(K.notifId);
+    m.current.notifId = null;
+  }, []);
+
+  const doAdvancePhase = useCallback(() => {
+    const { nextPhase, nextCycle, nextSeconds } = advance(
+      m.current.phase, m.current.cycle, m.current.config,
+    );
+    m.current.phase       = nextPhase;
+    m.current.cycle       = nextCycle;
+    m.current.secondsLeft = nextSeconds;
+    m.current.running     = false;
+    m.current.endTime     = 0;
+    setPhase(nextPhase);
+    setCycle(nextCycle);
+    setSecondsLeft(nextSeconds);
+    setTotal(nextSeconds);
+    setRunning(false);
+    storage.set(K.phase,       nextPhase);
+    storage.set(K.cycle,       String(nextCycle));
+    storage.set(K.running,     'false');
+    storage.set(K.secondsLeft, String(nextSeconds));
+  }, []);
+
+  // Interval tick — recomputes remaining from endTime on each fire to eliminate
+  // JS thread drift that would otherwise cause a ~5s gap before the notification.
+  useEffect(() => {
+    if (!running) { stopInterval(); return; }
+    intervalRef.current = setInterval(() => {
+      const remaining = Math.floor((m.current.endTime - Date.now()) / 1000);
+      if (remaining > 0) {
+        m.current.secondsLeft = remaining;
+        setSecondsLeft(remaining);
+        return;
+      }
+      // Phase complete: stop ticking and advance phase.
+      // Do NOT cancel the notification here — let the OS deliver it as the alert.
+      // cancelNotif is only called on explicit user interruptions (pause/stop/restart/apply).
+      stopInterval();
+      doAdvancePhase();
+    }, 1000);
+    return stopInterval;
+  }, [running, stopInterval, doAdvancePhase]);
+
+  // AppState: re-sync countdown when returning to foreground after screen-off / minimize
+  useEffect(() => {
+    const handler = (next: AppStateStatus) => {
+      if (next !== 'active' || !m.current.running || !m.current.endTime) return;
+      const remaining = Math.floor((m.current.endTime - Date.now()) / 1000);
+      if (remaining <= 0) {
+        stopInterval();
+        doAdvancePhase();
+      } else {
+        m.current.secondsLeft = remaining;
+        setSecondsLeft(remaining);
+      }
+    };
+    const sub = AppState.addEventListener('change', handler);
+    return () => sub.remove();
+  }, [stopInterval, doAdvancePhase]);
+
+  const doStart = useCallback(async (seconds: number) => {
+    const endTime = Date.now() + seconds * 1000;
+    cancelNotif();
+    m.current.endTime     = endTime;
+    m.current.running     = true;
+    m.current.secondsLeft = seconds;
+    storage.set(K.endTime,  String(endTime));
+    storage.set(K.running,  'true');
+    storage.set(K.phase,    m.current.phase);
+    storage.set(K.cycle,    String(m.current.cycle));
+    storage.set(K.config,   JSON.stringify(m.current.config));
+    setRunning(true);
+    // Schedule in background — timer is already running; notification is best-effort.
+    try {
+      const id = await scheduleNotif(m.current.phase, endTime);
+      // If the user paused while we were awaiting, cancel the notification immediately.
+      if (!m.current.running) {
+        Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+      } else {
+        m.current.notifId = id;
+        storage.set(K.notifId, id);
+      }
+    } catch {
+      // Notification permission denied or unavailable — timer runs without background alert.
+    }
+  }, [cancelNotif]);
+
+  const toggle = useCallback(() => {
+    if (m.current.running) {
+      stopInterval();
+      cancelNotif();
+      m.current.running = false;
+      setRunning(false);
+      storage.set(K.running,     'false');
+      storage.set(K.secondsLeft, String(m.current.secondsLeft));
+    } else {
+      doStart(m.current.secondsLeft);
+    }
+  }, [stopInterval, cancelNotif, doStart]);
+
+  const restart = useCallback(() => {
+    const dur = phaseDur(m.current.phase, m.current.config);
+    m.current.secondsLeft = dur;
+    setSecondsLeft(dur);
+    setTotal(dur);
+    doStart(dur);
+  }, [doStart]);
+
+  const doReset = useCallback((cfg: PomodoroConfig) => {
+    stopInterval();
+    cancelNotif();
+    const dur = cfg.work * 60;
+    m.current.phase       = 'work';
+    m.current.cycle       = 1;
+    m.current.secondsLeft = dur;
+    m.current.running     = false;
+    m.current.endTime     = 0;
+    setPhase('work'); setCycle(1); setSecondsLeft(dur); setTotal(dur); setRunning(false);
+    storage.set(K.running,     'false');
+    storage.set(K.phase,       'work');
+    storage.set(K.cycle,       '1');
+    storage.set(K.secondsLeft, String(dur));
+  }, [stopInterval, cancelNotif]);
+
+  const stop = useCallback(() => {
+    doReset(m.current.config);
+  }, [doReset]);
+
+  const apply = useCallback((cfg: PomodoroConfig) => {
+    m.current.config = cfg;
+    setConfig(cfg);
+    storage.set(K.config, JSON.stringify(cfg));
+    doReset(cfg);
+  }, [doReset]);
 
   return { config, phase, cycle, totalCycles: config.cycles, total, secondsLeft, running, toggle, restart, stop, apply };
 }
