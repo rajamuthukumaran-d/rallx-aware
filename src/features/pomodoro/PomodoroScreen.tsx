@@ -16,22 +16,24 @@ export function PomodoroScreen() {
   const timer = usePomodoro();
   const { prefs, set: setPref } = usePreference(['pomo_intro_seen']);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [introVisible, setIntroVisible] = useState(!(prefs['pomo_intro_seen'] as boolean));
+  // forceIntroOpen lets the alpha badge re-show the dialog even after it's been seen.
+  const [forceIntroOpen, setForceIntroOpen] = useState(false);
+  const introVisible = forceIntroOpen || !(prefs['pomo_intro_seen'] as boolean);
 
   const { secondsLeft, total, running, cycle, totalCycles, phase, toggle, restart, stop } = timer;
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const ss = String(secondsLeft % 60).padStart(2, '0');
-  const progress = 1 - secondsLeft / total;
+  const progress = total > 0 ? 1 - secondsLeft / total : 0;
   const isBreak = phase === 'break';
   const ringColor = isBreak ? theme.colors.green : theme.accent;
 
   const handleIntroDismiss = () => {
     setPref('pomo_intro_seen', true);
-    setIntroVisible(false);
+    setForceIntroOpen(false);
   };
 
   const alphaBadge = (
-    <Pressable onPress={() => setIntroVisible(true)} style={styles.alphaBadge}>
+    <Pressable onPress={() => setForceIntroOpen(true)} style={styles.alphaBadge}>
       <Text style={styles.alphaBadgeText}>alpha</Text>
     </Pressable>
   );

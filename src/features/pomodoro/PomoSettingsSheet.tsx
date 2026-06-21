@@ -17,7 +17,7 @@ export function PomoSettingsSheet({ open, onClose, config, onApply }: Props) {
   const [brk, setBrk] = useState(config.brk);
   const [cycles, setCycles] = useState(config.cycles);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) { setWork(config.work); setBrk(config.brk); setCycles(config.cycles); } }, [open]);
+  useEffect(() => { if (open) { setWork(config.work); setBrk(Math.max(5, config.brk)); setCycles(config.cycles); } }, [open]);
 
   return (
     <Sheet open={open} onClose={onClose} maxH={460}>

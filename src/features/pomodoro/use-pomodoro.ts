@@ -29,7 +29,8 @@ function advance(phase: 'work' | 'break', cycle: number, cfg: PomodoroConfig) {
 
 function loadState() {
   const cfgStr = storage.getString(K.config);
-  const cfg: PomodoroConfig = cfgStr ? JSON.parse(cfgStr) : DEFAULT_CONFIG;
+  let cfg: PomodoroConfig = DEFAULT_CONFIG;
+  try { if (cfgStr) cfg = JSON.parse(cfgStr); } catch { /* corrupt storage — use defaults */ }
   const phase = (storage.getString(K.phase) as 'work' | 'break') ?? 'work';
   const cycle = Number(storage.getString(K.cycle) ?? '1');
   const wasRunning = storage.getString(K.running) === 'true';
@@ -172,8 +173,13 @@ export function usePomodoro() {
     // Schedule in background — timer is already running; notification is best-effort.
     try {
       const id = await scheduleNotif(m.current.phase, endTime);
-      m.current.notifId = id;
-      storage.set(K.notifId, id);
+      // If the user paused while we were awaiting, cancel the notification immediately.
+      if (!m.current.running) {
+        Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+      } else {
+        m.current.notifId = id;
+        storage.set(K.notifId, id);
+      }
     } catch {
       // Notification permission denied or unavailable — timer runs without background alert.
     }
