@@ -25,9 +25,13 @@ export function PomodoroScreen() {
   const ringColor = isBreak ? theme.colors.green : theme.accent;
 
   useEffect(() => {
-    const raw = storage.getString('pomo_intro_seen');
-    const seen = raw !== undefined && (JSON.parse(raw) as boolean) === true;
-    if (!seen) setIntroVisible(true);
+    try {
+      const raw = storage.getString('pomo_intro_seen');
+      const seen = raw !== undefined && (JSON.parse(raw) as boolean) === true;
+      if (!seen) setIntroVisible(true);
+    } catch {
+      setIntroVisible(true);
+    }
   }, []);
 
   const handleIntroDismiss = () => {

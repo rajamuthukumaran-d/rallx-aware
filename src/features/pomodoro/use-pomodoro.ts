@@ -144,7 +144,7 @@ export function usePomodoro() {
       doAdvancePhase();
     }, 1000);
     return stopInterval;
-  }, [running, stopInterval, cancelNotif, doAdvancePhase]);
+  }, [running, stopInterval, doAdvancePhase]);
 
   // AppState: re-sync countdown when returning to foreground after screen-off / minimize
   useEffect(() => {
@@ -153,7 +153,6 @@ export function usePomodoro() {
       const remaining = Math.floor((m.current.endTime - Date.now()) / 1000);
       if (remaining <= 0) {
         stopInterval();
-        cancelNotif();
         doAdvancePhase();
       } else {
         m.current.secondsLeft = remaining;
@@ -162,28 +161,28 @@ export function usePomodoro() {
     };
     const sub = AppState.addEventListener('change', handler);
     return () => sub.remove();
-  }, [stopInterval, cancelNotif, doAdvancePhase]);
+  }, [stopInterval, doAdvancePhase]);
 
   const doStart = useCallback(async (seconds: number) => {
     const endTime = Date.now() + seconds * 1000;
     cancelNotif();
-    let id: string | null = null;
-    try {
-      id = await scheduleNotif(m.current.phase, endTime);
-    } catch {
-      // Notification permission denied or unavailable — timer still runs without background alert
-    }
-    m.current.notifId     = id;
     m.current.endTime     = endTime;
     m.current.running     = true;
     m.current.secondsLeft = seconds;
-    storage.set(K.running,  'true');
     storage.set(K.endTime,  String(endTime));
+    storage.set(K.running,  'true');
     storage.set(K.phase,    m.current.phase);
     storage.set(K.cycle,    String(m.current.cycle));
     storage.set(K.config,   JSON.stringify(m.current.config));
-    if (id) storage.set(K.notifId, id);
     setRunning(true);
+    // Schedule in background — timer is already running; notification is best-effort.
+    try {
+      const id = await scheduleNotif(m.current.phase, endTime);
+      m.current.notifId = id;
+      storage.set(K.notifId, id);
+    } catch {
+      // Notification permission denied or unavailable — timer runs without background alert.
+    }
   }, [cancelNotif]);
 
   const toggle = useCallback(() => {

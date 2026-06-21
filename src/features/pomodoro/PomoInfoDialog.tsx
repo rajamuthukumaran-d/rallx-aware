@@ -46,7 +46,7 @@ const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.6)',
+      backgroundColor: C.backdrop,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 24,
