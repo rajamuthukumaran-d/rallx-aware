@@ -110,7 +110,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
         <View style={{ paddingHorizontal: 20, paddingBottom: 22 }}>
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>Categories</Text>
+              <Text style={styles.title}>Activities</Text>
               <Text style={styles.sub}>Tap the dot to cycle color</Text>
             </View>
             <Pressable onPress={handleClose} style={styles.closeBtn}>
@@ -134,7 +134,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                     value={d.name}
                     onChangeText={(v) => setDraft(c.id, { name: v })}
                     onSubmitEditing={() => confirmEdit(c.id)}
-                    placeholder="Category name"
+                    placeholder="Activity name"
                     placeholderTextColor={theme.colors.onFaint}
                     style={styles.nameInput}
                   />
@@ -168,7 +168,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                   value={pending.name}
                   onChangeText={(v) => setPending((p) => p ? { ...p, name: v } : p)}
                   onSubmitEditing={confirmPending}
-                  placeholder="Category name"
+                  placeholder="Activity name"
                   placeholderTextColor={theme.colors.onFaint}
                   style={styles.nameInput}
                 />
@@ -181,7 +181,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
           </ScrollView>
           <Pressable onPress={add} style={[styles.addBtn, { borderColor: theme.colors.outline }]}>
             <Icon name="plus" size={18} color={theme.accent} />
-            <Text style={[styles.addTxt, { color: theme.accent }]}>Add category</Text>
+            <Text style={[styles.addTxt, { color: theme.accent }]}>Add activity</Text>
           </Pressable>
         </View>
       </Sheet>
