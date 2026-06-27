@@ -162,7 +162,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                     pendingNameRef.current = r;
                     if (r && shouldFocusPending.current) {
                       shouldFocusPending.current = false;
-                      r.focus();
+                      setTimeout(() => r.focus(), 80);
                     }
                   }}
                   value={pending.name}
