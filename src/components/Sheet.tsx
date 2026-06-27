@@ -2,7 +2,7 @@ import { ThemeColors } from "@/constants/theme";
 import { useStyles } from "@/hooks/use-theme";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -32,6 +32,15 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   useFocusEffect(useCallback(() => {
     return () => { if (open) onClose(); };
   }, [open, onClose]));
+
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open, onClose]);
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
