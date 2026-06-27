@@ -62,11 +62,14 @@ export function LockGate({ children }: { children: React.ReactNode }) {
     setHideOverlay(true);
   }, []);
 
-  // Trigger biometrics whenever status enters 'biometrics'
+  // Trigger biometrics whenever status enters 'biometrics'.
+  // The 400ms delay is required on Android: calling authenticateAsync before the window
+  // is fully attached causes the system dialog to immediately dismiss with failure.
   useEffect(() => {
     if (status !== 'biometrics') return;
     let cancelled = false;
-    (async () => {
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
       try {
         const result = await LocalAuthentication.authenticateAsync({
           promptMessage: 'Unlock Rallx Aware',
@@ -78,8 +81,8 @@ export function LockGate({ children }: { children: React.ReactNode }) {
       } catch {
         if (!cancelled) setStatus('pin');
       }
-    })();
-    return () => { cancelled = true; };
+    }, 400);
+    return () => { cancelled = true; clearTimeout(timer); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
