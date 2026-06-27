@@ -1,5 +1,5 @@
-import { PieChart } from 'react-native-gifted-charts';
-import { useTheme } from '@/hooks/use-theme';
+import React from 'react';
+import Svg, { Circle } from 'react-native-svg';
 import type { Category } from '@/db/schema';
 
 type CatMap = Record<string, Category>;
@@ -12,30 +12,38 @@ interface DonutProps {
 }
 
 export function Donut({ data, cats = {}, size = 168, thickness = 30 }: DonutProps) {
-  const theme = useTheme();
   const total = data.reduce((s, d) => s + d.hours, 0);
-  const radius = size / 2;
-  const innerRadius = radius - thickness;
+  const r = (size - thickness) / 2;
+  const circ = 2 * Math.PI * r;
 
-  const cardBg =
-    theme.cardStyle === 'elevated' ? theme.colors.surfaceLow
-    : theme.cardStyle === 'outlined' ? theme.colors.bg
-    : theme.colors.surfaceCon;
+  if (total === 0) {
+    return (
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#333" strokeWidth={thickness} />
+      </Svg>
+    );
+  }
 
-  const pieData = total === 0
-    ? [{ value: 1, color: '#333' }]
-    : data.map(d => ({ value: d.hours, color: cats[d.cat]?.color ?? '#666' }));
+  const offsets: number[] = [];
+  let cum = 0;
+  for (const d of data) {
+    offsets.push(cum);
+    cum += d.hours / total;
+  }
 
   return (
-    <PieChart
-      data={pieData}
-      donut
-      radius={radius}
-      innerRadius={innerRadius}
-      strokeWidth={0}
-      initialAngle={-Math.PI / 2}
-      backgroundColor="transparent"
-      innerCircleColor={cardBg}
-    />
+    <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
+      {data.map((d, i) => {
+        const frac = d.hours / total;
+        return (
+          <Circle key={i} cx={size / 2} cy={size / 2} r={r}
+            fill="none"
+            stroke={cats[d.cat]?.color ?? '#666'}
+            strokeWidth={thickness}
+            strokeDasharray={`${circ * frac} ${circ * (1 - frac)}`}
+            strokeDashoffset={-(circ * offsets[i])} />
+        );
+      })}
+    </Svg>
   );
 }
