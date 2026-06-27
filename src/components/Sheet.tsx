@@ -2,7 +2,7 @@ import { ThemeColors } from "@/constants/theme";
 import { useStyles } from "@/hooks/use-theme";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -70,7 +70,11 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   if (!mounted) return null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <KeyboardAvoidingView
+      style={StyleSheet.absoluteFill}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      pointerEvents="box-none"
+    >
       <Animated.View
         style={[StyleSheet.absoluteFill, backdropStyle, styles.backdrop]}
       />
@@ -80,11 +84,11 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
         onStartShouldSetResponder={() => true}
       >
         <View style={styles.handle} />
-        <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+        <ScrollView bounces={false} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       </Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
