@@ -1,7 +1,7 @@
 import { ThemeColors } from "@/constants/theme";
 import { useStyles } from "@/hooks/use-theme";
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -23,6 +23,8 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   const [mounted, setMounted] = useState(open);
   const translateY = useSharedValue(900);
   const opacity = useSharedValue(0);
+  const onCloseRef = useRef(onClose);
+  useLayoutEffect(() => { onCloseRef.current = onClose; });
 
   // React "derived state from props" pattern — safe to call during render
   if (open && !mounted) {
@@ -30,8 +32,8 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   }
 
   useFocusEffect(useCallback(() => {
-    return () => { if (open) onClose(); };
-  }, [open, onClose]));
+    return () => { if (open) onCloseRef.current(); };
+  }, [open]));
 
   useEffect(() => {
     if (!open) return;
