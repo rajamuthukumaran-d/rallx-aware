@@ -61,13 +61,14 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
         style={[StyleSheet.absoluteFill, backdropStyle, styles.backdrop]}
       />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-      <Animated.View style={[styles.sheet, sheetStyle, { maxHeight: maxH }]}>
-        <Pressable>
-          <View style={styles.handle} />
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
-        </Pressable>
+      <Animated.View
+        style={[styles.sheet, sheetStyle, { maxHeight: maxH }]}
+        onStartShouldSetResponder={() => true}
+      >
+        <View style={styles.handle} />
+        <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+          {children}
+        </ScrollView>
       </Animated.View>
     </View>
   );
