@@ -1,6 +1,7 @@
 import { ThemeColors } from "@/constants/theme";
 import { useStyles } from "@/hooks/use-theme";
-import React, { useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -27,6 +28,10 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   if (open && !mounted) {
     setMounted(true);
   }
+
+  useFocusEffect(useCallback(() => {
+    return () => { if (open) onClose(); };
+  }, [open, onClose]));
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
