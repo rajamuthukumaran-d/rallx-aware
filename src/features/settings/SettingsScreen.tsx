@@ -121,11 +121,11 @@ export function SettingsScreen() {
 
         <SectionLabel accent={theme.accent}>Journaling</SectionLabel>
         <Pressable onPress={() => setCatSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
-          <RowText label="Manage categories" sub={`${cats.length} categories`} />
+          <RowText label="Manage activities" sub={`${cats.length} activities`} />
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
         <Pressable onPress={() => setDefaultCatSheet(true)} style={[cardStyle(theme), styles.row, styles.rowBtn]}>
-          <RowText label="Default category" sub={defLabel} />
+          <RowText label="Default activity" sub={defLabel} />
           <Icon name="chevR" size={20} color={theme.colors.onFaint} />
         </Pressable>
 

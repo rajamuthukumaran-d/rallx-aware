@@ -1,7 +1,8 @@
 import { ThemeColors } from "@/constants/theme";
 import { useStyles } from "@/hooks/use-theme";
-import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -22,11 +23,29 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   const [mounted, setMounted] = useState(open);
   const translateY = useSharedValue(900);
   const opacity = useSharedValue(0);
+  const onCloseRef = useRef(onClose);
+  const openRef = useRef(open);
+  useLayoutEffect(() => { onCloseRef.current = onClose; openRef.current = open; });
 
   // React "derived state from props" pattern — safe to call during render
   if (open && !mounted) {
     setMounted(true);
   }
+
+  // Empty dep array: callback never changes, so cleanup only runs on actual navigation blur.
+  // open is read via ref to avoid stale closure without re-registering on every toggle.
+  useFocusEffect(useCallback(() => {
+    return () => { if (openRef.current) onCloseRef.current(); };
+  }, []));
+
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onCloseRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
@@ -56,20 +75,25 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   if (!mounted) return null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <KeyboardAvoidingView
+      style={StyleSheet.absoluteFill}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      pointerEvents="box-none"
+    >
       <Animated.View
         style={[StyleSheet.absoluteFill, backdropStyle, styles.backdrop]}
       />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-      <Animated.View style={[styles.sheet, sheetStyle, { maxHeight: maxH }]}>
-        <Pressable>
-          <View style={styles.handle} />
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
-        </Pressable>
+      <Animated.View
+        style={[styles.sheet, sheetStyle, { maxHeight: maxH }]}
+        onStartShouldSetResponder={() => true}
+      >
+        <View style={styles.handle} />
+        <ScrollView bounces={false} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
       </Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -33,7 +33,7 @@ export function MigrateCategoryDialog({ categoryToDelete, otherCats, onConfirm, 
               Delete &quot;{categoryToDelete.name}&quot;?
             </Text>
             <Text style={styles.subtitle}>
-              Entries linked — migrate to another category
+              Entries linked — migrate to another activity
             </Text>
           </View>
         </View>
