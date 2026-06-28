@@ -20,6 +20,9 @@ const DEFAULTS = [
   { name: 'Sports',         icon: '⚽', color: '#52C77A', defaultRating: 4, isDefault: 0, sortOrder: 14 },
   { name: 'Grooming',       icon: '🚿', color: '#7C9EFF', defaultRating: 3, isDefault: 0, sortOrder: 15 },
   { name: 'Travel',         icon: '🚗', color: '#E8B84B', defaultRating: 3, isDefault: 0, sortOrder: 16 },
+  { name: 'Sleep',          icon: '😴', color: '#7986CB', defaultRating: 3, isDefault: 0, sortOrder: 17 },
+  { name: 'Eat',            icon: '🍽️', color: '#FF7043', defaultRating: 3, isDefault: 0, sortOrder: 18 },
+  { name: 'Day dreaming',   icon: '💭', color: '#B0BEC5', defaultRating: 2, isDefault: 0, sortOrder: 19 },
 ];
 
 export async function seedDefaults(): Promise<void> {

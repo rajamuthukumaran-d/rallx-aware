@@ -26,7 +26,7 @@ export function DefaultCategorySheet({ open, onClose }: Props) {
       <View style={{ paddingHorizontal: 20, paddingBottom: 22 }}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>Default Category</Text>
+            <Text style={styles.title}>Default Activity</Text>
             <Text style={styles.sub}>Pre-selected when logging a new entry</Text>
           </View>
           <Pressable onPress={onClose} style={styles.closeBtn}>
