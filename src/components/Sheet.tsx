@@ -24,25 +24,28 @@ export function Sheet({ open, onClose, children, maxH = 560 }: SheetProps) {
   const translateY = useSharedValue(900);
   const opacity = useSharedValue(0);
   const onCloseRef = useRef(onClose);
-  useLayoutEffect(() => { onCloseRef.current = onClose; });
+  const openRef = useRef(open);
+  useLayoutEffect(() => { onCloseRef.current = onClose; openRef.current = open; });
 
   // React "derived state from props" pattern — safe to call during render
   if (open && !mounted) {
     setMounted(true);
   }
 
+  // Empty dep array: callback never changes, so cleanup only runs on actual navigation blur.
+  // open is read via ref to avoid stale closure without re-registering on every toggle.
   useFocusEffect(useCallback(() => {
-    return () => { if (open) onCloseRef.current(); };
-  }, [open]));
+    return () => { if (openRef.current) onCloseRef.current(); };
+  }, []));
 
   useEffect(() => {
     if (!open) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
+      onCloseRef.current();
       return true;
     });
     return () => sub.remove();
-  }, [open, onClose]);
+  }, [open]);
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],

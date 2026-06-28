@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, InteractionManager } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Icon } from '@/components/Icon';
 import { DeleteButton } from '@/components/DeleteButton';
@@ -162,7 +162,7 @@ export function CategoryManageSheet({ open, onClose }: Props) {
                     pendingNameRef.current = r;
                     if (r && shouldFocusPending.current) {
                       shouldFocusPending.current = false;
-                      setTimeout(() => r.focus(), 80);
+                      InteractionManager.runAfterInteractions(() => r.focus());
                     }
                   }}
                   value={pending.name}

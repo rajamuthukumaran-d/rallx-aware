@@ -69,7 +69,6 @@ export function LockGate({ children }: { children: React.ReactNode }) {
     if (status !== 'biometrics') return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      if (cancelled) return;
       try {
         const result = await LocalAuthentication.authenticateAsync({
           promptMessage: 'Unlock Rallx Aware',
